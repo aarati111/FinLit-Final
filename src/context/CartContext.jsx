@@ -25,25 +25,47 @@ export function CartProvider({ children }) {
 
   // Returns an error message string, or null when the book was added.
   function addToCart(book, quantity = 1) {
-    const stock = Number(book.stock) || 0;
-    if (stock <= 0) return "This book is sold out.";
-    if (quantity > stock) return `Only ${stock} copy/copies are available.`;
+  const stock = Number(book.stock) || 0;
 
-    const existing = cart.find((item) => item.id === book.id);
-    if (existing) {
-      const newQuantity = (Number(existing.quantity) || 0) + quantity;
-      if (newQuantity > stock) {
-        return quantity === 1
-          ? "You cannot add more than the available stock."
-          : `Only ${stock} copy/copies of this book are available.`;
-      }
-      setCart(cart.map((i) => (i.id === book.id ? { ...i, quantity: newQuantity } : i)));
-    } else {
-      setCart([...cart, toItem(book, quantity)]);
-    }
-    return null;
+  if (stock <= 0) {
+    return "This book is sold out.";
   }
 
+  quantity = Number(quantity);
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return "Please select a valid quantity.";
+  }
+
+  const existing = cart.find(
+    (item) => String(item.id) === String(book.id)
+  );
+
+  const currentQuantity = existing
+    ? Number(existing.quantity) || 0
+    : 0;
+
+  const newQuantity = currentQuantity + quantity;
+  const maxQuantity = Math.min(stock, 10);
+
+  if (newQuantity > maxQuantity) {
+    return `You can add a maximum of ${maxQuantity} copy/copies of this book.`;
+  }
+
+  if (existing) {
+    setCart(
+      cart.map((item) =>
+        String(item.id) === String(book.id)
+          ? { ...item, quantity: newQuantity }
+          : item
+      )
+    );
+  } else {
+    setCart([...cart, toItem(book, quantity)]);
+  }
+
+  return null;
+}
   // "Buy Now" replaces the whole cart with this one book.
   function buyNow(book, quantity) {
     setCart([toItem(book, quantity)]);

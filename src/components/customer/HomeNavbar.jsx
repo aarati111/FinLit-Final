@@ -16,7 +16,11 @@ export default function HomeNavbar() {
     <nav className="navbar navbar-expand-lg fixed-top" aria-label="Main navigation">
       <div className="container">
         <Link className="navbar-brand" to="/">
-          <img src="/images/book logo.jpg" alt="FinLit logo" className="logo-img" />
+        <img
+  src={`${import.meta.env.BASE_URL}images/book logo.jpg`}
+  alt="FinLit logo"
+  className="logo-img"
+/>
           <span>FinLit</span>
         </Link>
         <button

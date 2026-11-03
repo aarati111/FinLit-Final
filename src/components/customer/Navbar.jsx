@@ -15,7 +15,11 @@ export default function Navbar() {
     <nav className="navbar navbar-expand-lg bg-white sticky-top shadow-sm">
       <div className="container">
         <Link className="navbar-brand d-flex align-items-center" to="/">
-          <img src="/images/book logo.jpg" alt="FinLit Logo" className="logo-img" />
+          <img
+  src={`${import.meta.env.BASE_URL}images/book logo.jpg`}
+  alt="FinLit logo"
+  className="logo-img"
+/>
           <span>FinLit</span>
         </Link>
 
@@ -28,8 +32,12 @@ export default function Navbar() {
             <li className="nav-item"><NavLink end className={link} to="/">Home</NavLink></li>
             <li className="nav-item"><NavLink className={link} to="/learn">Learn</NavLink></li>
             <li className="nav-item"><NavLink className={link} to="/books">Books</NavLink></li>
-            <li className="nav-item"><a className="nav-link" href="/#services">Services</a></li>
-            <li className="nav-item"><a className="nav-link" href="/#about">About</a></li>
+            <li className="nav-item">
+  <Link className="nav-link" to="/#services">Services</Link>
+</li>
+<li className="nav-item">
+  <Link className="nav-link" to="/#about">About</Link>
+</li>
 
             <li className="nav-item">
               <NavLink className={link} to="/cart">
