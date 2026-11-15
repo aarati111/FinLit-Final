@@ -5,7 +5,7 @@ import Navbar from "../../components/customer/Navbar";
 import Footer from "../../components/customer/Footer";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
-import { money } from "../../utils/storage";
+import { money, KEYS, read, write } from "../../utils/storage";
 import "../../styles/checkout.css";
 
 export default function Checkout() {
@@ -106,16 +106,20 @@ export default function Checkout() {
     };
 
     // Save orders in localStorage for the frontend demo.
-    const savedOrders = JSON.parse(
-      localStorage.getItem("finlit_orders") || "[]"
-    );
+   
+const savedOrders = read(KEYS.orders, []);
 
-    savedOrders.push(order);
+savedOrders.push({
+  ...order,
+  // Add these top-level fields for adminData.js
+  userName: order.customer.fullName,
+  email: order.customer.email,
+  userEmail: order.customer.email,
+  phone: order.customer.phone,
+});
 
-    localStorage.setItem(
-      "finlit_orders",
-      JSON.stringify(savedOrders)
-    );
+write(KEYS.orders, savedOrders);
+
 
     localStorage.setItem(
       "finlit_last_order",

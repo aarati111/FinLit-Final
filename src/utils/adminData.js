@@ -55,19 +55,23 @@ export function getCustomers() {
 }
 
 // Payments page: use finlitPayments, or fall back to paid orders.
+
 export function getPaymentRecords() {
   const payments = getPayments();
+
   if (payments.length) return payments;
-  return getOrders()
-    .filter((o) => o.paymentStatus === "Paid")
-    .map((o) => ({
-      reference: o.paymentReference || "-",
-      orderId: o.orderId || "-",
-      amount: Number(o.total) || 0,
-      method: o.paymentMethod || "QR Payment",
-      status: o.paymentStatus || "Pending",
-      date: o.orderDate || "-",
-      userName: o.userName || "Customer",
-      email: o.email || o.userEmail || "",
-    }));
+
+  return getOrders().map((o) => ({
+    reference: o.paymentReference || "-",
+    orderId: o.orderId || "-",
+    amount: Number(o.total) || 0,
+    method: o.paymentMethod === "COD"
+      ? "Cash on Delivery"
+      : "QR Payment",
+    status: o.paymentStatus || "Pending",
+    date: o.createdAt || o.orderDate || "-",
+    userName: o.userName || o.customer?.fullName || "Customer",
+    email: o.email || o.userEmail || o.customer?.email || "",
+  }));
 }
+

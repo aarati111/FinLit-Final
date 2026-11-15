@@ -18,6 +18,7 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import Dashboard from "./pages/admin/Dashboard";
 import Customers from "./pages/admin/Customers";
 import Payments from "./pages/admin/Payments";
+import Orders from "./pages/admin/Orders";
 import Reports from "./pages/admin/Reports";
 import AdminGrievances from "./pages/admin/AdminGrievances";
 
@@ -81,7 +82,14 @@ export default function App() {
             <Route path="/admin/payments" element={<AdminRoute><Payments /></AdminRoute>} />
             <Route path="/admin/reports" element={<AdminRoute><Reports /></AdminRoute>} />
             {/* Files still needed from you: */}
-            <Route path="/admin/orders" element={<AdminRoute><Soon name="Admin orders (file needed)" /></AdminRoute>} />
+           <Route
+  path="/admin/orders"
+  element={
+    <AdminRoute>
+      <Orders />
+    </AdminRoute>
+  }
+/>
             <Route path="/admin/books" element={<AdminRoute><Soon name="Admin books (file needed)" /></AdminRoute>} />
            <Route
   path="/admin/grievances"
