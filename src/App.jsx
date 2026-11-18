@@ -5,6 +5,7 @@ import { CustomerRoute, AdminRoute } from "./components/ProtectedRoute";
 
 // ---- Customer pages
 import Home from "./pages/customer/Home";
+import Register from "./pages/customer/Register";
 import Login from "./pages/customer/Login";
 import Books from "./pages/customer/Books";
 import BookDetails from "./pages/customer/BookDetails";
@@ -18,6 +19,7 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import Dashboard from "./pages/admin/Dashboard";
 import Customers from "./pages/admin/Customers";
 import Payments from "./pages/admin/Payments";
+import AdminBooks from "./pages/admin/AdminBooks";
 import Orders from "./pages/admin/Orders";
 import Reports from "./pages/admin/Reports";
 import AdminGrievances from "./pages/admin/AdminGrievances";
@@ -34,7 +36,7 @@ export default function App() {
             {/* ---------- Customer ---------- */}
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Soon name="Register" />} />
+            <Route path="/register" element={<Register />} />
             <Route path="/learn" element={<Soon name="Learn (information)" />} />
             <Route path="/books" element={<Books />} />
             <Route path="/books/:id" element={<BookDetails />} />
@@ -90,7 +92,14 @@ export default function App() {
     </AdminRoute>
   }
 />
-            <Route path="/admin/books" element={<AdminRoute><Soon name="Admin books (file needed)" /></AdminRoute>} />
+           <Route
+  path="/admin/books"
+  element={
+    <AdminRoute>
+      <AdminBooks />
+    </AdminRoute>
+  }
+/>
            <Route
   path="/admin/grievances"
   element={
