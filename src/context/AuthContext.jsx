@@ -1,6 +1,6 @@
 
 import { createContext, useContext, useState } from "react";
-import { KEYS } from "../utils/storage";
+import { KEYS, read } from "../utils/storage";
 
 const AuthContext = createContext(null);
 
@@ -38,19 +38,43 @@ export function AuthProvider({ children }) {
 
   // Customer login
   function login(email) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const users = read(KEYS.users, []);
+
+    const customer = users.find(
+      (item) =>
+        item.email?.toLowerCase() === normalizedEmail &&
+        item.role === "customer"
+    );
+
+    if (!customer) {
+      return false;
+    }
+
     // Clear any previous admin session in this tab
     removeSession(KEYS.userRole);
     removeSession(KEYS.adminLoggedIn);
 
-    const name =
-      readSession(KEYS.userName) || email.split("@")[0];
+    const name = customer.fullName || customer.name || "Customer";
 
     writeSession(KEYS.loggedIn, "true");
-    writeSession(KEYS.userEmail, email);
+    writeSession(KEYS.userEmail, normalizedEmail);
     writeSession(KEYS.userName, name);
 
-    setUser({ name, email });
+    if (customer.phone) {
+      writeSession(KEYS.userPhone, customer.phone);
+    } else {
+      removeSession(KEYS.userPhone);
+    }
+
+    setUser({
+      name,
+      email: normalizedEmail,
+    });
+
     setIsAdmin(false);
+
+    return true;
   }
 
   // Admin login

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import Navbar from "../../components/customer/Navbar";
 import { useAuth } from "../../context/AuthContext";
-import { KEYS, readString, remove } from "../../utils/storage";
+import { KEYS, read, readString, remove } from "../../utils/storage";
 import "../../styles/login.css";
 
 export default function Login() {
@@ -16,22 +16,50 @@ export default function Login() {
   if (isLoggedIn && !message) return <Navigate to="/" replace />;
 
   function handleSubmit(e) {
-    e.preventDefault();
-    if (email.trim() === "" || password === "") {
-      setMessage({ type: "error", text: "Please enter your email and password." });
-      return;
-    }
-    // Demo login, same as before. Replace with a Node.js + MySQL call later.
-    login(email.trim());
-    setMessage({ type: "success", text: "Login successful! Redirecting..." });
+  e.preventDefault();
+  setMessage(null);
 
-    const redirect = readString(KEYS.redirect);
-    setTimeout(() => {
-      if (redirect) remove(KEYS.redirect);
-      navigate(redirect || "/", { replace: true });
-    }, 800);
+  const normalizedEmail = email.trim().toLowerCase();
+
+  if (!normalizedEmail || !password) {
+    setMessage({
+      type: "error",
+      text: "Please enter your email and password.",
+    });
+    return;
   }
 
+  const users = read(KEYS.users, []);
+
+  const customer = users.find(
+    (user) =>
+      user.email?.toLowerCase() === normalizedEmail &&
+      user.password === password &&
+      user.role === "customer"
+  );
+
+  if (!customer) {
+    setMessage({
+      type: "error",
+      text: "Invalid email or password. Please check your details.",
+    });
+    return;
+  }
+
+  login(normalizedEmail);
+
+  setMessage({
+    type: "success",
+    text: "Login successful! Redirecting...",
+  });
+
+  const redirect = readString(KEYS.redirect);
+
+  setTimeout(() => {
+    if (redirect) remove(KEYS.redirect);
+    navigate(redirect || "/", { replace: true });
+  }, 800);
+}
   return (
     <div className="page-login">
       <Navbar />
@@ -110,16 +138,9 @@ export default function Login() {
                     <label className="remember-me">
                       <input type="checkbox" /> Remember me
                     </label>
-                    <a
-                      href="#"
-                      className="forgot-password"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        alert("Password recovery will be connected to the backend later.");
-                      }}
-                    >
-                      Forgot Password?
-                    </a>
+                   <Link to="/forgot-password" className="forgot-password">
+  Forgot Password?
+</Link>
                   </div>
 
                   <button type="submit" className="login-btn">

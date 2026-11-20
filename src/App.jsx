@@ -7,6 +7,7 @@ import { CustomerRoute, AdminRoute } from "./components/ProtectedRoute";
 import Home from "./pages/customer/Home";
 import Register from "./pages/customer/Register";
 import Login from "./pages/customer/Login";
+import ForgotPassword from "./pages/customer/ForgotPassword";
 import Books from "./pages/customer/Books";
 import BookDetails from "./pages/customer/BookDetails";
 import Cart from "./pages/customer/Cart";
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/learn" element={<Soon name="Learn (information)" />} />
             <Route path="/books" element={<Books />} />
             <Route path="/books/:id" element={<BookDetails />} />

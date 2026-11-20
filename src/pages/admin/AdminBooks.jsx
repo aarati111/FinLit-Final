@@ -52,10 +52,6 @@ export default function AdminBooks() {
     (book) => Number(book.stock) > 0 && Number(book.stock) <= 5
   ).length;
 
-  const inStock = books.filter(
-    (book) => Number(book.stock) > 5
-  ).length;
-
   const filteredBooks = useMemo(() => {
     const q = search.trim().toLowerCase();
 
@@ -82,6 +78,92 @@ export default function AdminBooks() {
       ...form,
       [e.target.name]: e.target.value,
     });
+  }
+
+  // Upload and compress a book cover image.
+  function handleImageUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setMessage("Please select an image file.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Please choose an image smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const image = new Image();
+
+      image.onload = () => {
+        const maxSide = 700;
+        const scale = Math.min(
+          1,
+          maxSide / Math.max(image.width, image.height)
+        );
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+
+        const context = canvas.getContext("2d");
+
+        if (!context) {
+          setMessage("Could not process this image. Please try another file.");
+          return;
+        }
+
+        // White background for transparent images.
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+
+        context.drawImage(
+          image,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        const compressedImage = canvas.toDataURL("image/jpeg", 0.78);
+
+        setForm((current) => ({
+          ...current,
+          image: compressedImage,
+        }));
+
+        setMessage("Book cover selected. Save the book to apply the image.");
+      };
+
+      image.onerror = () => {
+        setMessage("Could not read this image. Please try another file.");
+      };
+
+      image.src = reader.result;
+    };
+
+    reader.onerror = () => {
+      setMessage("Could not upload this image. Please try again.");
+    };
+
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
+  function removeBookImage() {
+    setForm((current) => ({
+      ...current,
+      image: "",
+    }));
+
+    setMessage("Book cover removed. Save the book to apply the change.");
   }
 
   function resetForm() {
@@ -126,16 +208,21 @@ export default function AdminBooks() {
       publicationYear: form.publicationYear.trim(),
     };
 
-    if (editingId !== null) {
-      updateBook(editingId, bookData);
-      setMessage("Book updated successfully!");
-    } else {
-      addBook(bookData);
-      setMessage("New book added successfully!");
-    }
+    try {
+      if (editingId !== null) {
+        updateBook(editingId, bookData);
+        setMessage("Book updated successfully!");
+      } else {
+        addBook(bookData);
+        setMessage("New book added successfully!");
+      }
 
-    refreshBooks();
-    resetForm();
+      refreshBooks();
+      resetForm();
+    } catch (error) {
+      console.error(error);
+      setMessage("Unable to save the book. Browser storage may be full.");
+    }
   }
 
   function handleEdit(book) {
@@ -193,6 +280,7 @@ export default function AdminBooks() {
 
   return (
     <div className="container-fluid py-4 px-3 px-md-4">
+
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
           <h2 className="fw-bold mb-1">Book & Stock Management</h2>
@@ -213,8 +301,9 @@ export default function AdminBooks() {
         </div>
       )}
 
-      {/* Inventory summary */}
+      {/* Inventory Summary */}
       <div className="row g-3 mb-4">
+
         <div className="col-6 col-lg-3">
           <div className="card border-0 shadow-sm h-100">
             <div className="card-body">
@@ -250,10 +339,12 @@ export default function AdminBooks() {
             </div>
           </div>
         </div>
+
       </div>
 
-      {/* Add/Edit form */}
+      {/* Add / Edit Book Form */}
       <div className="card border-0 shadow-sm mb-4">
+
         <div className="card-header bg-white py-3">
           <h5 className="fw-bold mb-0">
             {editingId !== null ? "Edit Book" : "Add New Book"}
@@ -261,8 +352,11 @@ export default function AdminBooks() {
         </div>
 
         <div className="card-body">
+
           <form onSubmit={handleSubmit}>
+
             <div className="row g-3">
+
               <div className="col-md-6">
                 <label className="form-label fw-semibold">
                   Book Name *
@@ -338,17 +432,23 @@ export default function AdminBooks() {
                 </small>
               </div>
 
+              {/* Book Image Upload */}
               <div className="col-md-6">
                 <label className="form-label fw-semibold">
-                  Book Image URL
+                  Upload Book Cover
                 </label>
+
                 <input
+                  type="file"
                   className="form-control"
-                  name="image"
-                  value={form.image}
-                  onChange={handleChange}
-                  placeholder="Paste image URL or project image path"
+                  accept="image/*"
+                  onChange={handleImageUpload}
                 />
+
+                <small className="text-muted">
+                  Select JPG, PNG or another image format.
+                  Maximum file size: 5 MB. The image will be resized before saving.
+                </small>
               </div>
 
               <div className="col-md-3">
@@ -401,30 +501,46 @@ export default function AdminBooks() {
                   placeholder="Enter a short book description"
                 />
               </div>
+
             </div>
 
+            {/* Image Preview */}
             {form.image && (
               <div className="mt-3">
+
                 <small className="text-muted d-block mb-2">
-                  Image preview
+                  Book Cover Preview
                 </small>
-                <img
-                  src={form.image}
-                  alt="Book preview"
-                  style={{
-                    width: "85px",
-                    height: "110px",
-                    objectFit: "cover",
-                    borderRadius: "6px",
-                  }}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
+
+                <div className="d-flex align-items-start gap-3">
+
+                  <img
+                    src={form.image}
+                    alt="Book cover preview"
+                    style={{
+                      width: "100px",
+                      height: "135px",
+                      objectFit: "contain",
+                      background: "#f8f9fa",
+                      border: "1px solid #dee2e6",
+                      borderRadius: "6px",
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger"
+                    onClick={removeBookImage}
+                  >
+                    Remove Image
+                  </button>
+
+                </div>
               </div>
             )}
 
             <div className="d-flex flex-wrap gap-2 mt-4">
+
               <button type="submit" className="btn btn-primary px-4">
                 {editingId !== null ? "Update Book" : "Add Book"}
               </button>
@@ -438,19 +554,24 @@ export default function AdminBooks() {
                   Cancel Edit
                 </button>
               )}
+
             </div>
+
           </form>
         </div>
       </div>
 
-      {/* Book list */}
+      {/* Book Inventory */}
       <div className="card border-0 shadow-sm">
+
         <div className="card-header bg-white py-3">
           <h5 className="fw-bold mb-0">Book Inventory</h5>
         </div>
 
         <div className="card-body">
+
           <div className="row g-3 mb-3">
+
             <div className="col-md-7">
               <input
                 className="form-control"
@@ -472,10 +593,13 @@ export default function AdminBooks() {
                 <option>Out of Stock</option>
               </select>
             </div>
+
           </div>
 
           <div className="table-responsive">
+
             <table className="table table-hover align-middle">
+
               <thead className="table-light">
                 <tr>
                   <th>Book</th>
@@ -489,6 +613,7 @@ export default function AdminBooks() {
               </thead>
 
               <tbody>
+
                 {filteredBooks.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="text-center py-4 text-muted">
@@ -502,8 +627,10 @@ export default function AdminBooks() {
 
                     return (
                       <tr key={book.id}>
+
                         <td>
                           <div className="d-flex align-items-center gap-2">
+
                             {book.image ? (
                               <img
                                 src={book.image}
@@ -534,14 +661,21 @@ export default function AdminBooks() {
                                 {book.author}
                               </small>
                               <div>
-                                <small className="text-muted">{book.id}</small>
+                                <small className="text-muted">
+                                  {book.id}
+                                </small>
                               </div>
                             </div>
+
                           </div>
                         </td>
 
                         <td>{book.genre || "Other"}</td>
-                        <td>Rs. {Number(book.price || 0).toLocaleString()}</td>
+
+                        <td>
+                          Rs. {Number(book.price || 0).toLocaleString()}
+                        </td>
+
                         <td className="fw-semibold">{stock}</td>
 
                         <td>
@@ -560,6 +694,7 @@ export default function AdminBooks() {
 
                         <td>
                           <div className="d-flex align-items-center gap-2">
+
                             <button
                               type="button"
                               className="btn btn-sm btn-outline-danger"
@@ -578,11 +713,13 @@ export default function AdminBooks() {
                             >
                               +
                             </button>
+
                           </div>
                         </td>
 
                         <td>
                           <div className="d-flex flex-wrap gap-1">
+
                             <button
                               type="button"
                               className="btn btn-sm btn-outline-primary"
@@ -598,21 +735,27 @@ export default function AdminBooks() {
                             >
                               Delete
                             </button>
+
                           </div>
                         </td>
+
                       </tr>
                     );
                   })
                 )}
+
               </tbody>
             </table>
+
           </div>
 
           <div className="text-muted small">
             Showing {filteredBooks.length} of {books.length} books.
           </div>
+
         </div>
       </div>
+
     </div>
   );
 }
