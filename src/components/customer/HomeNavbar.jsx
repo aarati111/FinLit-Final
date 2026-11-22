@@ -35,7 +35,7 @@ export default function HomeNavbar() {
         <div className={"collapse navbar-collapse" + (open ? " show" : "")} id="mainNavbar">
           <ul className="navbar-nav mx-auto" onClick={close}>
             <li className="nav-item"><Link className="nav-link active" aria-current="page" to="/">Home</Link></li>
-            <li className="nav-item"><Link className="nav-link" to="/learn">Learn</Link></li>
+          
             <li className="nav-item"><Link className="nav-link" to="/books">Books</Link></li>
             <li className="nav-item"><a className="nav-link" href="#services">Services</a></li>
             <li className="nav-item"><a className="nav-link" href="#about">About</a></li>
