@@ -23,7 +23,11 @@ export default function AdminSidebar({ open, onNavigate }) {
   return (
     <aside className={"sidebar" + (open ? " show" : "")} id="sidebar">
       <div className="brand">
-        <img src="/images/book logo.jpg" alt="FinLit Logo" />
+       <img
+  src={`${import.meta.env.BASE_URL}images/book%20logo.jpg`}
+  alt="FinLit Logo"
+  className="admin-logo"
+/>
         <div>
           <div className="brand-name">FinLit</div>
           <span className="admin-label">Administration</span>

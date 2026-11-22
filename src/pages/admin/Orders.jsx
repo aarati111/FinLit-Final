@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { KEYS, read, write, money } from "../../utils/storage";
+import "../../styles/orders.css";
 
 export default function Orders() {
   const [orders, setOrders] = useState(() => read(KEYS.orders, []));
@@ -56,7 +57,7 @@ export default function Orders() {
   ).length;
 
   return (
-    <div className="container-fluid py-4">
+  <div className="orders-page container-fluid py-4">
       <div className="d-flex justify-content-between align-items-center flex-wrap mb-4">
         <div>
           <h2 className="fw-bold">Order Management</h2>

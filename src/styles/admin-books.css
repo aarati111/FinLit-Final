@@ -1,0 +1,469 @@
+
+/* =====================================================
+   ADMIN BOOKS - PROFESSIONAL INVENTORY MANAGEMENT
+   FinLit / KartNepal Admin Dashboard
+   ===================================================== */
+
+.admin-books-page {
+  min-height: 100vh;
+  padding: 30px 35px !important;
+  background: #f7f5fc;
+  color: #17152b;
+  font-family: "DM Sans", sans-serif;
+}
+
+.admin-books-page *,
+.admin-books-page *::before,
+.admin-books-page *::after {
+  box-sizing: border-box;
+}
+
+/* =====================================================
+   PAGE HEADING
+   ===================================================== */
+
+.admin-books-page h2 {
+  font-family: "Sora", sans-serif;
+  font-size: 25px;
+  font-weight: 700;
+  color: #17152b;
+  letter-spacing: -0.5px;
+}
+
+.admin-books-page h5 {
+  font-family: "Sora", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #17152b;
+}
+
+.admin-books-page p {
+  color: #817d8f;
+  font-size: 13px;
+}
+
+/* =====================================================
+   SUMMARY CARDS
+   ===================================================== */
+
+.admin-books-page .card {
+  background: #ffffff;
+  border: 1px solid #eeeaf7 !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 15px rgba(45, 25, 90, 0.035) !important;
+  transition: box-shadow 0.2s ease,
+              transform 0.2s ease;
+}
+
+.admin-books-page .card:hover {
+  box-shadow: 0 8px 25px rgba(45, 25, 90, 0.07) !important;
+}
+
+.admin-books-page .card-body {
+  padding: 23px;
+}
+
+.admin-books-page .card h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  color: #17152b;
+  margin-top: 8px;
+}
+
+.admin-books-page .text-muted {
+  color: #817d8f !important;
+}
+
+/* Summary labels */
+
+.admin-books-page .card-body .small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Summary number colors */
+
+.admin-books-page .text-warning {
+  color: #d99016 !important;
+}
+
+.admin-books-page .text-danger {
+  color: #d9534f !important;
+}
+
+/* =====================================================
+   CARD HEADERS
+   ===================================================== */
+
+.admin-books-page .card-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #eeeaf7;
+  border-radius: 15px 15px 0 0 !important;
+  padding: 18px 23px !important;
+}
+
+.admin-books-page .card-header h5 {
+  margin: 0;
+}
+
+/* =====================================================
+   FORM LABELS
+   ===================================================== */
+
+.admin-books-page .form-label {
+  display: block;
+  color: #4b465e;
+  font-size: 12px;
+  font-weight: 700 !important;
+  margin-bottom: 8px;
+}
+
+.admin-books-page small {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #817d8f !important;
+}
+
+/* =====================================================
+   INPUTS
+   ===================================================== */
+
+.admin-books-page .form-control,
+.admin-books-page .form-select {
+  min-height: 43px;
+  padding: 10px 13px;
+  background-color: #ffffff;
+  border: 1px solid #e7e2f1;
+  border-radius: 9px;
+  color: #17152b;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  box-shadow: none;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.admin-books-page .form-control::placeholder {
+  color: #aaa5b7;
+  font-size: 12px;
+}
+
+.admin-books-page .form-control:focus,
+.admin-books-page .form-select:focus {
+  border-color: #9c82f5;
+  box-shadow: 0 0 0 3px rgba(109, 61, 245, 0.12);
+  outline: none;
+}
+
+.admin-books-page textarea.form-control {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.admin-books-page input[type="file"].form-control {
+  padding: 7px;
+  background: #faf9ff;
+}
+
+.admin-books-page input[type="file"]::file-selector-button {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  margin-right: 10px;
+  background: #eee9ff;
+  color: #6d3df5;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* =====================================================
+   BUTTONS
+   ===================================================== */
+
+.admin-books-page .btn {
+  border-radius: 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 9px 15px;
+  transition: all 0.2s ease;
+}
+
+.admin-books-page .btn-primary {
+  background: #6d3df5 !important;
+  border-color: #6d3df5 !important;
+  color: #ffffff !important;
+}
+
+.admin-books-page .btn-primary:hover {
+  background: #5b31d1 !important;
+  border-color: #5b31d1 !important;
+  transform: translateY(-1px);
+}
+
+.admin-books-page .btn-outline-primary {
+  color: #6d3df5 !important;
+  border-color: #d7cdf5 !important;
+  background: #ffffff !important;
+}
+
+.admin-books-page .btn-outline-primary:hover {
+  background: #eee9ff !important;
+  border-color: #6d3df5 !important;
+}
+
+.admin-books-page .btn-outline-danger {
+  color: #d9534f !important;
+  border-color: #f0caca !important;
+  background: #ffffff !important;
+}
+
+.admin-books-page .btn-outline-danger:hover {
+  background: #fff2f2 !important;
+  border-color: #d9534f !important;
+}
+
+.admin-books-page .btn-outline-success {
+  color: #21966b !important;
+  border-color: #c8e8da !important;
+  background: #ffffff !important;
+}
+
+.admin-books-page .btn-outline-success:hover {
+  background: #eaf8f1 !important;
+  border-color: #21966b !important;
+}
+
+.admin-books-page .btn-outline-secondary {
+  color: #625f70 !important;
+  border-color: #e2deeb !important;
+}
+
+/* Disabled buttons */
+
+.admin-books-page .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =====================================================
+   ALERT MESSAGES
+   ===================================================== */
+
+.admin-books-page .alert {
+  border: 1px solid #d9cdfb;
+  border-radius: 10px;
+  background: #f0ebff;
+  color: #5b31d1;
+  font-size: 13px;
+  padding: 15px 18px;
+}
+
+/* =====================================================
+   BOOK INVENTORY TABLE
+   ===================================================== */
+
+.admin-books-page .table-responsive {
+  border-radius: 10px;
+}
+
+.admin-books-page .table {
+  width: 100%;
+  margin-bottom: 0;
+  color: #625f70;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.admin-books-page .table thead th {
+  background: #f8f6fd !important;
+  color: #625f70;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 16px 14px;
+  border-bottom: 1px solid #eeeaf7;
+  white-space: nowrap;
+}
+
+.admin-books-page .table tbody td {
+  padding: 14px;
+  border-bottom: 1px solid #f0edf6;
+  color: #625f70;
+  font-size: 12px;
+}
+
+.admin-books-page .table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-books-page .table-hover tbody tr:hover {
+  background: #faf9ff;
+}
+
+.admin-books-page .table .fw-semibold {
+  color: #17152b;
+  font-weight: 700 !important;
+}
+
+/* Book cover images */
+
+.admin-books-page .table tbody img {
+  flex-shrink: 0;
+  background: #f8f6fd;
+  border: 1px solid #eeeaf7;
+  object-fit: contain !important;
+  padding: 2px;
+}
+
+/* Book name and author */
+
+.admin-books-page .table small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #9691a4 !important;
+}
+
+/* =====================================================
+   STOCK STATUS BADGES
+   ===================================================== */
+
+.admin-books-page .badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-books-page .badge.bg-success {
+  background: #e5f6ee !important;
+  color: #198754 !important;
+}
+
+.admin-books-page .badge.bg-warning {
+  background: #fff3d9 !important;
+  color: #a56200 !important;
+}
+
+.admin-books-page .badge.bg-danger {
+  background: #fff0f0 !important;
+  color: #c0392b !important;
+}
+
+/* =====================================================
+   STOCK ADJUSTMENT
+   ===================================================== */
+
+.admin-books-page .table .btn-sm {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+
+/* =====================================================
+   IMAGE PREVIEW
+   ===================================================== */
+
+.admin-books-page img[alt="Book cover preview"] {
+  background: #f8f6fd !important;
+  border: 1px solid #eeeaf7 !important;
+  border-radius: 10px !important;
+  padding: 4px;
+  object-fit: contain !important;
+}
+
+/* =====================================================
+   INVENTORY FOOTER
+   ===================================================== */
+
+.admin-books-page .table + .text-muted {
+  margin-top: 15px;
+  font-size: 11px;
+}
+.brand img,
+.admin-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 8px;
+  display: block;
+}
+/* =====================================================
+   SCROLLBAR
+   ===================================================== */
+
+.admin-books-page .table-responsive::-webkit-scrollbar {
+  height: 7px;
+}
+
+.admin-books-page .table-responsive::-webkit-scrollbar-track {
+  background: #f7f5fc;
+  border-radius: 10px;
+}
+
+.admin-books-page .table-responsive::-webkit-scrollbar-thumb {
+  background: #d8cff2;
+  border-radius: 10px;
+}
+
+.admin-books-page .table-responsive::-webkit-scrollbar-thumb:hover {
+  background: #b8a4ed;
+}
+
+/* =====================================================
+   RESPONSIVE DESIGN
+   ===================================================== */
+
+@media (max-width: 1100px) {
+  .admin-books-page {
+    padding: 25px !important;
+  }
+
+  .admin-books-page .card-body {
+    padding: 19px;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-books-page {
+    padding: 20px 15px !important;
+  }
+
+  .admin-books-page h2 {
+    font-size: 21px;
+  }
+
+  .admin-books-page h5 {
+    font-size: 14px;
+  }
+
+  .admin-books-page .card-body {
+    padding: 17px;
+  }
+
+  .admin-books-page .card-header {
+    padding: 15px 17px !important;
+  }
+
+  .admin-books-page .table thead th {
+    padding: 12px;
+    font-size: 9px;
+  }
+
+  .admin-books-page .table tbody td {
+    padding: 12px;
+  }
+
+  .admin-books-page .btn {
+    padding: 8px 11px;
+  }
+}

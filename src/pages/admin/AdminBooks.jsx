@@ -7,6 +7,7 @@ import {
   deleteBook,
   getStockInfo,
 } from "../../utils/booksStore";
+import "../../styles/admin-books.css";
 
 const emptyForm = {
   name: "",
@@ -279,7 +280,7 @@ export default function AdminBooks() {
   }
 
   return (
-    <div className="container-fluid py-4 px-3 px-md-4">
+<div className="admin-books-page container-fluid py-4 px-3 px-md-4">
 
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>

@@ -1,0 +1,253 @@
+
+/* =====================================================
+   ORDER MANAGEMENT PAGE
+   AllocateX / FinLit Admin Dashboard Style
+   ===================================================== */
+
+.orders-page {
+  min-height: 100vh;
+  background: #f7f5fc;
+  color: #17152b;
+  font-family: "DM Sans", sans-serif;
+  padding: 30px 35px !important;
+}
+
+.orders-page *,
+.orders-page *::before,
+.orders-page *::after {
+  box-sizing: border-box;
+}
+
+/* =====================================================
+   PAGE HEADING
+   ===================================================== */
+
+.orders-page h2 {
+  font-family: "Sora", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  color: #17152b;
+  margin-bottom: 8px;
+}
+
+.orders-page p {
+  font-size: 13px;
+  color: #817d8f !important;
+}
+
+/* =====================================================
+   SUMMARY CARDS
+   ===================================================== */
+
+.orders-page .card {
+  background: #ffffff;
+  border: 1px solid #eeeaf7 !important;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(45, 25, 90, 0.03) !important;
+  transition: transform 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.orders-page .card:hover {
+  box-shadow: 0 8px 25px rgba(45, 25, 90, 0.07) !important;
+}
+
+.orders-page .card-body {
+  padding: 22px;
+}
+
+.orders-page .card h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  color: #17152b;
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+/* Summary card colors */
+
+.orders-page .text-warning {
+  color: #d99016 !important;
+}
+
+.orders-page .text-success {
+  color: #21966b !important;
+}
+
+/* =====================================================
+   SEARCH AND FILTER
+   ===================================================== */
+
+.orders-page .form-control,
+.orders-page .form-select {
+  min-height: 44px;
+  border: 1px solid #e7e2f1;
+  border-radius: 9px;
+  background-color: #ffffff;
+  color: #17152b;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  box-shadow: none;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.orders-page .form-control::placeholder {
+  color: #aaa5b7;
+}
+
+.orders-page .form-control:focus,
+.orders-page .form-select:focus {
+  border-color: #9c82f5;
+  box-shadow: 0 0 0 3px rgba(109, 61, 245, 0.12);
+  outline: none;
+}
+
+.orders-page .form-select-sm,
+.orders-page .form-control-sm {
+  min-height: 36px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+/* =====================================================
+   ORDERS TABLE
+   ===================================================== */
+
+.orders-page .table-responsive {
+  border-radius: 10px;
+}
+
+.orders-page .table {
+  width: 100%;
+  margin-bottom: 0;
+  color: #17152b;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.orders-page .table thead th {
+  background: #f8f6fd;
+  color: #625f70;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 16px 14px;
+  border-bottom: 1px solid #eeeaf7;
+  white-space: nowrap;
+}
+
+.orders-page .table tbody td {
+  padding: 15px 14px;
+  border-bottom: 1px solid #f0edf6;
+  color: #625f70;
+  font-size: 12px;
+}
+
+.orders-page .table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.orders-page .table-hover tbody tr:hover {
+  background: #faf9ff;
+}
+
+.orders-page .table .fw-semibold {
+  color: #17152b;
+  font-weight: 700 !important;
+}
+
+/* Customer email */
+
+.orders-page .table small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #9691a4 !important;
+}
+
+/* =====================================================
+   PAYMENT AND ORDER STATUS
+   ===================================================== */
+
+.orders-page .table select {
+  min-width: 125px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #625f70;
+}
+
+.orders-page .table select:hover {
+  border-color: #c8b9f5;
+}
+
+/* =====================================================
+   EMPTY ORDERS
+   ===================================================== */
+
+.orders-page .table .text-center {
+  padding: 45px 15px !important;
+  color: #9691a4 !important;
+  font-size: 14px;
+}
+
+/* =====================================================
+   SCROLLBAR
+   ===================================================== */
+
+.orders-page .table-responsive::-webkit-scrollbar {
+  height: 7px;
+}
+
+.orders-page .table-responsive::-webkit-scrollbar-track {
+  background: #f7f5fc;
+  border-radius: 10px;
+}
+
+.orders-page .table-responsive::-webkit-scrollbar-thumb {
+  background: #d8cff2;
+  border-radius: 10px;
+}
+
+.orders-page .table-responsive::-webkit-scrollbar-thumb:hover {
+  background: #b8a4ed;
+}
+
+/* =====================================================
+   RESPONSIVE DESIGN
+   ===================================================== */
+
+@media (max-width: 1100px) {
+  .orders-page {
+    padding: 25px !important;
+  }
+
+  .orders-page .card-body {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 700px) {
+  .orders-page {
+    padding: 20px 15px !important;
+  }
+
+  .orders-page h2 {
+    font-size: 20px;
+  }
+
+  .orders-page .card h3 {
+    font-size: 24px;
+  }
+
+  .orders-page .table thead th {
+    padding: 13px 12px;
+    font-size: 10px;
+  }
+
+  .orders-page .table tbody td {
+    padding: 12px;
+  }
+}
