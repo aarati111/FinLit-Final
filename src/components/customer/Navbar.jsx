@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -5,39 +6,73 @@ import { useCart } from "../../context/CartContext";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { user, isLoggedIn, logout } = useAuth();
+  const { user, isLoggedIn, isAdmin, logout } = useAuth();
   const { cartCount } = useCart();
   const navigate = useNavigate();
-  const link = ({ isActive }) => "nav-link" + (isActive ? " active" : "");
+
+  const link = ({ isActive }) =>
+    "nav-link" + (isActive ? " active" : "");
+
   const close = () => setOpen(false);
 
   return (
     <nav className="navbar navbar-expand-lg bg-white sticky-top shadow-sm">
       <div className="container">
-        <Link className="navbar-brand d-flex align-items-center" to="/">
+        <Link
+          className="navbar-brand d-flex align-items-center"
+          to="/"
+          onClick={close}
+        >
           <img
-  src={`${import.meta.env.BASE_URL}images/book logo.jpg`}
-  alt="FinLit logo"
-  className="logo-img"
-/>
+            src={`${import.meta.env.BASE_URL}images/book logo.jpg`}
+            alt="FinLit logo"
+            className="logo-img"
+          />
           <span>FinLit</span>
         </Link>
 
-        <button className="navbar-toggler" type="button" onClick={() => setOpen(!open)}>
+        <button
+          className="navbar-toggler"
+          type="button"
+          onClick={() => setOpen(!open)}
+        >
           <span className="navbar-toggler-icon"></span>
         </button>
 
         <div className={"collapse navbar-collapse" + (open ? " show" : "")}>
-          <ul className="navbar-nav ms-auto align-items-lg-center" onClick={close}>
-            <li className="nav-item"><NavLink end className={link} to="/">Home</NavLink></li>
-            <li className="nav-item"><NavLink className={link} to="/learn">Learn</NavLink></li>
-            <li className="nav-item"><NavLink className={link} to="/books">Books</NavLink></li>
+          <ul
+            className="navbar-nav ms-auto align-items-lg-center"
+            onClick={close}
+          >
             <li className="nav-item">
-  <Link className="nav-link" to="/#services">Services</Link>
-</li>
-<li className="nav-item">
-  <Link className="nav-link" to="/#about">About</Link>
-</li>
+              <NavLink end className={link} to="/">
+                Home
+              </NavLink>
+            </li>
+
+            <li className="nav-item">
+              <NavLink className={link} to="/learn">
+                Learn
+              </NavLink>
+            </li>
+
+            <li className="nav-item">
+              <NavLink className={link} to="/books">
+                Books
+              </NavLink>
+            </li>
+
+            <li className="nav-item">
+              <Link className="nav-link" to="/#services">
+                Services
+              </Link>
+            </li>
+
+            <li className="nav-item">
+              <Link className="nav-link" to="/#about">
+                About
+              </Link>
+            </li>
 
             <li className="nav-item">
               <NavLink className={link} to="/cart">
@@ -46,10 +81,28 @@ export default function Navbar() {
               </NavLink>
             </li>
 
+            {isLoggedIn && !isAdmin && (
+              <li className="nav-item">
+                <NavLink className={link} to="/my-orders">
+                  <i className="bi bi-bag-check me-1"></i>
+                  My Orders
+                </NavLink>
+              </li>
+            )}
+
             {!isLoggedIn && (
               <>
-                <li className="nav-item"><NavLink className={link} to="/login">Login</NavLink></li>
-                <li className="nav-item"><NavLink className={link} to="/register">Register</NavLink></li>
+                <li className="nav-item">
+                  <NavLink className={link} to="/login">
+                    Login
+                  </NavLink>
+                </li>
+
+                <li className="nav-item">
+                  <NavLink className={link} to="/register">
+                    Register
+                  </NavLink>
+                </li>
               </>
             )}
 
@@ -58,15 +111,20 @@ export default function Navbar() {
                 <li className="nav-item">
                   <span className="nav-link user-name">
                     <i className="bi bi-person-circle me-1"></i>
-                    {user.name}
+                    {user?.name}
                   </span>
                 </li>
+
                 <li className="nav-item">
                   <button
                     className="logout-btn"
-                    onClick={() => { logout(); navigate("/"); }}
+                    onClick={() => {
+                      logout();
+                      navigate("/");
+                    }}
                   >
-                    <i className="bi bi-box-arrow-right me-1"></i> Logout
+                    <i className="bi bi-box-arrow-right me-1"></i>
+                    Logout
                   </button>
                 </li>
               </>

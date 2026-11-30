@@ -9,6 +9,7 @@ import Register from "./pages/customer/Register";
 import Login from "./pages/customer/Login";
 import ForgotPassword from "./pages/customer/ForgotPassword";
 import Books from "./pages/customer/Books";
+import CustomerOrders from "./pages/customer/Orders";
 import BookDetails from "./pages/customer/BookDetails";
 import Cart from "./pages/customer/Cart";
 import Checkout from "./pages/customer/Checkout";
@@ -37,6 +38,7 @@ export default function App() {
             {/* ---------- Customer ---------- */}
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
+     <Route path="/my-orders" element={<CustomerOrders />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/learn" element={<Soon name="Learn (information)" />} />

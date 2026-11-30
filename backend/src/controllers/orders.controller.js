@@ -5,8 +5,16 @@ const payments = require('../services/payment.service');
 
 // ----- customer orders
 const create = asyncHandler(async (req, res) => {
-  const order = await orders.placeOrder(req.user, req.body.delivery);
-  res.status(201).json({ message: 'Order placed. Please complete the payment.', order });
+  const order = await orders.placeOrder(
+    req.user,
+    req.body.delivery,
+    req.body.paymentMethod
+  );
+
+  res.status(201).json({
+    message: 'Order placed successfully.',
+    order,
+  });
 });
 
 const list = asyncHandler(async (req, res) => res.json({ orders: await orders.listOrdersForUser(req.user.id) }));

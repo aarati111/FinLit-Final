@@ -668,6 +668,116 @@ export default function Home() {
   }
 }
 
+/* =================================
+   FLOATING GRIEVANCE SUPPORT
+================================= */
+
+.floating-grievance {
+  position: fixed;
+  right: 0;
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: 1000;
+  width: 185px;
+  padding: 17px 15px;
+  background: #ffffff;
+  border: 1px solid #eee8ff;
+  border-right: none;
+  border-radius: 16px 0 0 16px;
+  box-shadow: 0 8px 30px rgba(65, 40, 130, 0.14);
+  text-decoration: none;
+  transition: width 0.3s ease, box-shadow 0.3s ease;
+}
+
+.floating-grievance:hover {
+  width: 200px;
+  box-shadow: 0 12px 35px rgba(65, 40, 130, 0.22);
+}
+
+.floating-grievance-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #eee8ff;
+  color: #6d3df5;
+  font-size: 21px;
+  margin-bottom: 11px;
+}
+
+.floating-grievance strong {
+  display: block;
+  color: #29233e;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.floating-grievance p {
+  color: #89829b;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.floating-grievance span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #6d3df5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.floating-grievance span i {
+  transition: transform 0.3s ease;
+}
+
+.floating-grievance:hover span i {
+  transform: translateX(4px);
+}
+
+/* Mobile screen */
+@media (max-width: 576px) {
+  .floating-grievance {
+    top: auto;
+    bottom: 85px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    padding: 12px 15px;
+    border: 1px solid #eee8ff;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .floating-grievance:hover {
+    width: auto;
+  }
+
+  .floating-grievance-icon {
+    margin: 0;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+
+  .floating-grievance p {
+    display: none;
+  }
+
+  .floating-grievance strong {
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .floating-grievance span {
+    font-size: 10px;
+  }
+}
+
       `}</style>
 
       <main id="main">
@@ -1056,6 +1166,26 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+{/* FLOATING GRIEVANCE SUPPORT */}
+<Link to="/grievances" className="floating-grievance">
+  <div className="floating-grievance-icon">
+    <i className="bi bi-headset"></i>
+  </div>
+
+  <strong>Need Help?</strong>
+
+  <p>
+    Facing a problem with your order, payment or delivery?
+    We are here to help.
+  </p>
+
+  <span>
+    Submit a Grievance
+    <i className="bi bi-arrow-right"></i>
+  </span>
+</Link>
+
 
       </main>
 

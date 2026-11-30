@@ -110,7 +110,12 @@ const delivery = z.object({
   city: text('City', 2, 80),
   notes: optionalText('Delivery notes', 500),
 });
-const placeOrder = z.object({ delivery });
+const placeOrder = z.object({
+  delivery,
+  paymentMethod: z
+    .enum(['Cash on Delivery', 'QR Payment'])
+    .default('Cash on Delivery'),
+});
 
 const orderIdParam = z.object({ orderId: z.string().trim().regex(/^FL-[0-9]{8}-[A-Z0-9]{5}$/, 'Invalid order id.') });
 
@@ -137,9 +142,11 @@ const rejectPayment = z.object({ note: text('Reason', 3, 255) });
 const GRIEVANCE_CATEGORIES = ['Order', 'Payment', 'Delivery', 'Book Quality', 'Account', 'Other'];
 const GRIEVANCE_STATUSES = ['Pending', 'In Progress', 'Resolved'];
 const createGrievance = z.object({
-  category: z.enum(GRIEVANCE_CATEGORIES, { error: `Category must be one of: ${GRIEVANCE_CATEGORIES.join(', ')}.` }),
-  subject: text('Subject', 3, 150),
-  message: text('Message', 10, 3000),
+  category: z.enum(GRIEVANCE_CATEGORIES, {
+    error: `Category must be one of: ${GRIEVANCE_CATEGORIES.join(', ')}.`,
+  }),
+  subject: z.string({ error: 'Subject is required.' }).trim().max(150, 'Subject is too long.'),
+  message: z.string({ error: 'Message is required.' }).trim().max(3000, 'Message is too long.'),
   orderId: z
     .string()
     .trim()

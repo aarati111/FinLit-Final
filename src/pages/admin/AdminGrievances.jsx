@@ -1,36 +1,128 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../../services/api";
 import "../../styles/grievances.css";
 
-const STORAGE_KEY = "finlit_grievances";
-
-function getGrievances() {
-  return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-}
+const STATUSES = ["Pending", "In Progress", "Resolved", "Rejected"];
 
 export default function AdminGrievances() {
-  const [grievances, setGrievances] = useState(getGrievances);
+  const [grievances, setGrievances] = useState([]);
+  const [responseDrafts, setResponseDrafts] = useState({});
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [savingId, setSavingId] = useState("");
 
-  function updateGrievance(id, field, value) {
-    const updated = grievances.map((g) =>
-      g.id === id ? { ...g, [field]: value } : g
-    );
+  async function loadGrievances() {
+    try {
+      setError("");
+      const data = await apiRequest("/admin/grievances");
+      const list = data.grievances || data.data?.grievances || [];
 
-    setGrievances(updated);
+      setGrievances(list);
 
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updated)
-    );
+      setResponseDrafts((previous) => {
+        const drafts = { ...previous };
+        list.forEach((g) => {
+          if (drafts[g.id] === undefined) {
+            drafts[g.id] = g.response || "";
+          }
+        });
+        return drafts;
+      });
+    } catch (err) {
+      setError(err.message || "Failed to load grievances.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadGrievances();
+  }, []);
+
+  async function updateStatus(g, status) {
+    try {
+      setSavingId(g.id);
+      setError("");
+
+      const data = await apiRequest(
+        `/admin/grievances/${encodeURIComponent(g.id)}`,
+        {
+          method: "PATCH",
+          body: { status },
+        }
+      );
+
+      const updated = data.grievance || data.data?.grievance;
+
+      if (updated) {
+        setGrievances((previous) =>
+          previous.map((item) => item.id === g.id ? updated : item)
+        );
+        setResponseDrafts((previous) => ({
+          ...previous,
+          [g.id]: updated.response || "",
+        }));
+      } else {
+        await loadGrievances();
+      }
+    } catch (err) {
+      setError(err.message || "Failed to update grievance status.");
+    } finally {
+      setSavingId("");
+    }
+  }
+
+  async function saveResponse(g) {
+    try {
+      setSavingId(g.id);
+      setError("");
+
+      const data = await apiRequest(
+        `/admin/grievances/${encodeURIComponent(g.id)}`,
+        {
+          method: "PATCH",
+          body: {
+            status: g.status,
+            response: responseDrafts[g.id] || "",
+          },
+        }
+      );
+
+      const updated = data.grievance || data.data?.grievance;
+
+      if (updated) {
+        setGrievances((previous) =>
+          previous.map((item) => item.id === g.id ? updated : item)
+        );
+        setResponseDrafts((previous) => ({
+          ...previous,
+          [g.id]: updated.response || "",
+        }));
+      } else {
+        await loadGrievances();
+      }
+    } catch (err) {
+      setError(err.message || "Failed to save admin response.");
+    } finally {
+      setSavingId("");
+    }
   }
 
   const filtered = grievances.filter((g) => {
-    const matchesSearch =
-      g.id.toLowerCase().includes(search.toLowerCase()) ||
-      g.subject.toLowerCase().includes(search.toLowerCase()) ||
-      g.customerEmail.toLowerCase().includes(search.toLowerCase());
+    const searchText = search.toLowerCase();
+
+    const matchesSearch = [
+      g.id,
+      g.subject,
+      g.customerEmail,
+      g.customerName,
+      g.message,
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(searchText)
+    );
 
     const matchesFilter =
       filter === "All" || g.status === filter;
@@ -69,6 +161,23 @@ export default function AdminGrievances() {
         </div>
 
         <div className="grievance-card">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h5 className="mb-0">Customer Complaints</h5>
+            <button
+              type="button"
+              className="btn btn-outline-primary"
+              onClick={loadGrievances}
+              disabled={loading}
+            >
+              <i className="bi bi-arrow-clockwise me-2"></i>
+              Refresh
+            </button>
+          </div>
+
+          {error && (
+            <div className="alert alert-danger">{error}</div>
+          )}
+
           <div className="row g-3 mb-4">
             <div className="col-md-6">
               <input
@@ -86,15 +195,16 @@ export default function AdminGrievances() {
                 onChange={(e) => setFilter(e.target.value)}
               >
                 <option>All</option>
-                <option>Pending</option>
-                <option>In Progress</option>
-                <option>Resolved</option>
-                <option>Rejected</option>
+                {STATUSES.map((status) => (
+                  <option key={status}>{status}</option>
+                ))}
               </select>
             </div>
           </div>
 
-          {!filtered.length ? (
+          {loading ? (
+            <p className="text-muted">Loading grievances...</p>
+          ) : !filtered.length ? (
             <p className="text-muted">No grievances found.</p>
           ) : (
             filtered.map((g) => (
@@ -120,33 +230,48 @@ export default function AdminGrievances() {
                   <p><strong>Email:</strong> {g.customerEmail}</p>
                   <p><strong>Category:</strong> {g.category}</p>
                   <p><strong>Order ID:</strong> {g.orderId || "N/A"}</p>
-                  <p><strong>Date:</strong> {new Date(g.createdAt).toLocaleString()}</p>
-                  <p><strong>Description:</strong> {g.description}</p>
+                  <p>
+                    <strong>Date:</strong>{" "}
+                    {g.createdAt
+                      ? new Date(g.createdAt).toLocaleString()
+                      : "N/A"}
+                  </p>
+                  <p><strong>Description:</strong> {g.message}</p>
                 </div>
 
                 <label>Admin Response</label>
                 <textarea
                   className="form-control mb-3"
                   rows="3"
-                  value={g.response || ""}
+                  value={responseDrafts[g.id] ?? ""}
                   onChange={(e) =>
-                    updateGrievance(g.id, "response", e.target.value)
+                    setResponseDrafts((previous) => ({
+                      ...previous,
+                      [g.id]: e.target.value,
+                    }))
                   }
                   placeholder="Write a response to the customer..."
                 />
+
+                <button
+                  type="button"
+                  className="btn btn-primary mb-3"
+                  onClick={() => saveResponse(g)}
+                  disabled={savingId === g.id}
+                >
+                  {savingId === g.id ? "Saving..." : "Save Response"}
+                </button>
 
                 <label>Update Status</label>
                 <select
                   className="form-select"
                   value={g.status}
-                  onChange={(e) =>
-                    updateGrievance(g.id, "status", e.target.value)
-                  }
+                  disabled={savingId === g.id}
+                  onChange={(e) => updateStatus(g, e.target.value)}
                 >
-                  <option>Pending</option>
-                  <option>In Progress</option>
-                  <option>Resolved</option>
-                  <option>Rejected</option>
+                  {STATUSES.map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
                 </select>
               </div>
             ))

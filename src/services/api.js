@@ -9,17 +9,36 @@ export function getToken() {
 export async function apiRequest(endpoint, options = {}) {
   const token = getToken();
 
+  const isFormData =
+    typeof FormData !== "undefined" &&
+    options.body instanceof FormData;
+
   const headers = {
-    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(
+      options.body !== undefined &&
+      options.body !== null &&
+      !isFormData
+        ? { "Content-Type": "application/json" }
+        : {}
+    ),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
+
+  // Convert JavaScript objects into valid JSON strings.
+  const requestBody =
+    options.body &&
+    typeof options.body === "object" &&
+    !isFormData
+      ? JSON.stringify(options.body)
+      : options.body;
 
   let response;
 
   try {
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
+      body: requestBody,
       headers,
     });
   } catch {
@@ -42,7 +61,9 @@ export async function apiRequest(endpoint, options = {}) {
       `Request failed (${response.status}).`;
 
     throw new Error(
-      typeof message === "string" ? message : "Something went wrong."
+      typeof message === "string"
+        ? message
+        : "Something went wrong."
     );
   }
 

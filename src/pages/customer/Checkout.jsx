@@ -5,7 +5,8 @@ import Navbar from "../../components/customer/Navbar";
 import Footer from "../../components/customer/Footer";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
-import { money, KEYS, read, write } from "../../utils/storage";
+import { apiRequest } from "../../services/api";
+import { money } from "../../utils/storage";
 import "../../styles/checkout.css";
 
 export default function Checkout() {
@@ -19,10 +20,12 @@ export default function Checkout() {
     0
   );
 
+  // Display estimate only. The backend calculates the final amount.
   const delivery = subtotal > 0 && subtotal < 1000 ? 100 : 0;
   const total = subtotal + delivery;
 
   const [paymentMethod, setPaymentMethod] = useState("COD");
+
   const [form, setForm] = useState({
     fullName: user?.name || "",
     email: user?.email || "",
@@ -34,14 +37,17 @@ export default function Checkout() {
   });
 
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function placeOrder(e) {
+  async function placeOrder(e) {
     e.preventDefault();
     setError("");
+
+    if (loading) return;
 
     if (!cart.length) {
       setError("Your cart is empty.");
@@ -65,71 +71,81 @@ export default function Checkout() {
       return;
     }
 
-    if (paymentMethod === "QR" && !form.paymentReference.trim()) {
-      setError("Please enter your QR payment reference number.");
+    if (
+      paymentMethod === "QR" &&
+      !form.paymentReference.trim()
+    ) {
+      setError("Please enter your QR payment transaction ID.");
       return;
     }
 
-    const orderId =
-      "FIN" + Date.now().toString().slice(-8);
+    setLoading(true);
 
-    const order = {
-      orderId,
-      customer: {
-        fullName: form.fullName,
-        email: form.email,
-        phone: form.phone,
-        address: form.address,
-        city: form.city,
-        district: form.district,
-      },
-      items: cart.map((item) => ({
-        id: item.id,
-        name: item.name,
-        author: item.author,
-        price: Number(item.price || 0),
-        quantity: Number(item.quantity || 1),
-        image: item.image || "",
-      })),
-      subtotal,
-      delivery,
-      total,
-      paymentMethod,
-      paymentReference:
-        paymentMethod === "QR" ? form.paymentReference : "",
-      paymentStatus:
-        paymentMethod === "COD"
-          ? "Pending - Cash on Delivery"
-          : "Pending Verification",
-      orderStatus: "Pending",
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      // Create the order using the customer's server-side cart.
+      const result = await apiRequest("/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          paymentMethod:
+            paymentMethod === "COD"
+              ? "Cash on Delivery"
+              : "QR Payment",
 
-    // Save orders in localStorage for the frontend demo.
-   
-const savedOrders = read(KEYS.orders, []);
+          delivery: {
+            fullName: form.fullName.trim(),
+            phone: form.phone.trim(),
+            address: form.address.trim(),
+            city: form.city.trim(),
+            notes: `District: ${form.district.trim()}`,
+          },
+        }),
+      });
 
-savedOrders.push({
-  ...order,
-  // Add these top-level fields for adminData.js
-  userName: order.customer.fullName,
-  email: order.customer.email,
-  userEmail: order.customer.email,
-  phone: order.customer.phone,
-});
+      const order = result.order;
 
-write(KEYS.orders, savedOrders);
+      // The backend has already emptied the database cart.
+      // Clear the frontend cart after successful order creation.
+      setCart([]);
 
+      // Submit QR transaction details separately.
+      if (paymentMethod === "QR") {
+        try {
+          await apiRequest(
+            `/orders/${encodeURIComponent(order.orderId)}/payment`,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                transactionId: form.paymentReference.trim(),
+                note: "Customer submitted QR payment details.",
+              }),
+            }
+          );
 
-    localStorage.setItem(
-      "finlit_last_order",
-      JSON.stringify(order)
-    );
+          // Update the local order object for the receipt page.
+          order.payment = {
+            ...order.payment,
+            transactionId: form.paymentReference.trim(),
+          };
+        } catch (paymentError) {
+          // The order was already created. Do not create it again.
+          navigate("/receipt", {
+            state: {
+              order,
+              paymentSubmissionError: paymentError.message,
+            },
+          });
+          return;
+        }
+      }
 
-    // Clear the cart after order creation.
-    setCart([]);
-
-    navigate("/receipt", { state: { order } });
+      navigate("/receipt", {
+        state: { order },
+      });
+    } catch (err) {
+      setError(err.message || "Unable to place your order.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (!cart.length) {
@@ -303,13 +319,13 @@ write(KEYS.orders, savedOrders);
                         application or supported wallet.
                       </p>
 
-                      <label>Payment Reference Number *</label>
+                      <label>Transaction ID *</label>
                       <input
                         name="paymentReference"
                         value={form.paymentReference}
                         onChange={handleChange}
                         required
-                        placeholder="Enter transaction reference"
+                        placeholder="Enter transaction ID"
                       />
 
                       <small>
@@ -326,11 +342,15 @@ write(KEYS.orders, savedOrders);
                   <h3>Order Summary</h3>
 
                   {cart.map((item, index) => (
-                    <div className="checkout-product" key={item.id || index}>
+                    <div
+                      className="checkout-product"
+                      key={item.id || index}
+                    >
                       <div>
                         <strong>{item.name}</strong>
                         <span>Quantity: {item.quantity}</span>
                       </div>
+
                       <strong>
                         {money(
                           Number(item.price || 0) *
@@ -355,9 +375,25 @@ write(KEYS.orders, savedOrders);
                     <strong>{money(total)}</strong>
                   </div>
 
-                  <button type="submit" className="place-order-btn">
-                    <i className="bi bi-check-circle me-2"></i>
-                    Place Order
+                  <button
+                    type="submit"
+                    className="place-order-btn"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <span
+                          className="spinner-border spinner-border-sm me-2"
+                          role="status"
+                        ></span>
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-check-circle me-2"></i>
+                        Place Order
+                      </>
+                    )}
                   </button>
 
                   <p className="checkout-secure-note">

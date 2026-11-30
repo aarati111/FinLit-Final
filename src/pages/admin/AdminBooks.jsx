@@ -1,12 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  getBooks,
-  addBook,
-  updateBook,
-  deleteBook,
-  getStockInfo,
-} from "../../utils/booksStore";
+import { apiRequest } from "../../services/api";
+import { getStockInfo } from "../../utils/booksStore";
 import "../../styles/admin-books.css";
 
 const emptyForm = {
@@ -22,22 +17,50 @@ const emptyForm = {
   publicationYear: "",
 };
 
+function makeBookPayload(form) {
+  return {
+    name: form.name.trim(),
+    author: form.author.trim(),
+    genre: form.genre.trim() || "Other",
+    price: Number(form.price),
+    stock: Number(form.stock),
+    image: form.image.trim(),
+    description: form.description.trim(),
+    pages: form.pages === "" ? null : Number(form.pages),
+    language: form.language.trim() || "English",
+    publicationYear:
+      form.publicationYear === ""
+        ? null
+        : Number(form.publicationYear),
+  };
+}
+
 export default function AdminBooks() {
-  const [books, setBooks] = useState(() => getBooks());
+  const [books, setBooks] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [message, setMessage] = useState("");
+  const [loadingBooks, setLoadingBooks] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyBookId, setBusyBookId] = useState(null);
 
-  function refreshBooks() {
-    setBooks(getBooks());
+  // Load books directly from MySQL through the backend.
+  async function refreshBooks() {
+    try {
+      const result = await apiRequest("/books");
+      setBooks(result.books || []);
+    } catch (error) {
+      console.error("Could not load books:", error);
+      setMessage(error.message || "Unable to load books from the server.");
+    } finally {
+      setLoadingBooks(false);
+    }
   }
 
   useEffect(() => {
-    const handleStorage = () => refreshBooks();
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+    refreshBooks();
   }, []);
 
   const totalStock = books.reduce(
@@ -75,10 +98,10 @@ export default function AdminBooks() {
   }, [books, search, filter]);
 
   function handleChange(e) {
-    setForm({
-      ...form,
+    setForm((current) => ({
+      ...current,
       [e.target.name]: e.target.value,
-    });
+    }));
   }
 
   // Upload and compress a book cover image.
@@ -121,7 +144,6 @@ export default function AdminBooks() {
           return;
         }
 
-        // White background for transparent images.
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -134,6 +156,13 @@ export default function AdminBooks() {
         );
 
         const compressedImage = canvas.toDataURL("image/jpeg", 0.78);
+
+        if (compressedImage.length > 600000) {
+          setMessage(
+            "This image is still too large. Please choose a smaller image."
+          );
+          return;
+        }
 
         setForm((current) => ({
           ...current,
@@ -172,7 +201,8 @@ export default function AdminBooks() {
     setEditingId(null);
   }
 
-  function handleSubmit(e) {
+  // Add or update a book in MySQL.
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const name = form.name.trim();
@@ -196,33 +226,53 @@ export default function AdminBooks() {
       return;
     }
 
-    const bookData = {
-      name,
-      author,
-      genre: form.genre.trim() || "Other",
-      price,
-      stock,
-      image: form.image.trim(),
-      description: form.description.trim(),
-      pages: form.pages.trim(),
-      language: form.language.trim() || "English",
-      publicationYear: form.publicationYear.trim(),
-    };
+    if (
+      form.pages !== "" &&
+      (!Number.isInteger(Number(form.pages)) || Number(form.pages) < 1)
+    ) {
+      setMessage("Pages must be a positive whole number.");
+      return;
+    }
+
+    if (
+      form.publicationYear !== "" &&
+      (!Number.isInteger(Number(form.publicationYear)) ||
+        Number(form.publicationYear) < 1000 ||
+        Number(form.publicationYear) > 2200)
+    ) {
+      setMessage("Please enter a publication year between 1000 and 2200.");
+      return;
+    }
+
+    const bookData = makeBookPayload(form);
 
     try {
+      setSaving(true);
+      setMessage("");
+
       if (editingId !== null) {
-        updateBook(editingId, bookData);
+        await apiRequest(`/books/${encodeURIComponent(editingId)}`, {
+          method: "PUT",
+          body: JSON.stringify(bookData),
+        });
+
         setMessage("Book updated successfully!");
       } else {
-        addBook(bookData);
+        await apiRequest("/books", {
+          method: "POST",
+          body: JSON.stringify(bookData),
+        });
+
         setMessage("New book added successfully!");
       }
 
-      refreshBooks();
       resetForm();
+      await refreshBooks();
     } catch (error) {
-      console.error(error);
-      setMessage("Unable to save the book. Browser storage may be full.");
+      console.error("Book save error:", error);
+      setMessage(error.message || "Unable to save the book.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -237,30 +287,48 @@ export default function AdminBooks() {
       stock: String(book.stock ?? 0),
       image: book.image || "",
       description: book.description || "",
-      pages: String(book.pages || ""),
+      pages: book.pages ? String(book.pages) : "",
       language: book.language || "English",
-      publicationYear: String(book.publicationYear || ""),
+      publicationYear: book.publicationYear
+        ? String(book.publicationYear)
+        : "",
     });
 
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleDelete(book) {
+  // Delete a book from MySQL.
+  async function handleDelete(book) {
     const confirmed = window.confirm(
       `Are you sure you want to delete "${book.name}"?`
     );
 
     if (!confirmed) return;
 
-    deleteBook(book.id);
-    refreshBooks();
-    setMessage("Book deleted successfully!");
+    try {
+      setBusyBookId(book.id);
 
-    if (editingId === book.id) resetForm();
+      await apiRequest(`/books/${encodeURIComponent(book.id)}`, {
+        method: "DELETE",
+      });
+
+      await refreshBooks();
+      setMessage("Book deleted successfully!");
+
+      if (editingId === book.id) {
+        resetForm();
+      }
+    } catch (error) {
+      console.error("Book delete error:", error);
+      setMessage(error.message || "Unable to delete the book.");
+    } finally {
+      setBusyBookId(null);
+    }
   }
 
-  function handleStockChange(book, amount) {
+  // Change stock directly in MySQL.
+  async function handleStockChange(book, amount) {
     const currentStock = Number(book.stock) || 0;
     const newStock = currentStock + amount;
 
@@ -269,18 +337,45 @@ export default function AdminBooks() {
       return;
     }
 
-    updateBook(book.id, { stock: newStock });
-    refreshBooks();
+    try {
+      setBusyBookId(book.id);
 
-    setMessage(
-      newStock === 0
-        ? `"${book.name}" is now out of stock.`
-        : `Stock updated. ${newStock} copies of "${book.name}" are available.`
-    );
+      await apiRequest(`/books/${encodeURIComponent(book.id)}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: book.name,
+          author: book.author,
+          genre: book.genre || "Other",
+          price: Number(book.price),
+          stock: newStock,
+          image: book.image || "",
+          description: book.description || "",
+          pages: book.pages === "" ? null : book.pages,
+          language: book.language || "English",
+          publicationYear:
+            book.publicationYear === ""
+              ? null
+              : book.publicationYear,
+        }),
+      });
+
+      await refreshBooks();
+
+      setMessage(
+        newStock === 0
+          ? `"${book.name}" is now out of stock.`
+          : `Stock updated. ${newStock} copies of "${book.name}" are available.`
+      );
+    } catch (error) {
+      console.error("Stock update error:", error);
+      setMessage(error.message || "Unable to update stock.");
+    } finally {
+      setBusyBookId(null);
+    }
   }
 
   return (
-<div className="admin-books-page container-fluid py-4 px-3 px-md-4">
+    <div className="admin-books-page container-fluid py-4 px-3 px-md-4">
 
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
@@ -359,9 +454,7 @@ export default function AdminBooks() {
             <div className="row g-3">
 
               <div className="col-md-6">
-                <label className="form-label fw-semibold">
-                  Book Name *
-                </label>
+                <label className="form-label fw-semibold">Book Name *</label>
                 <input
                   className="form-control"
                   name="name"
@@ -373,9 +466,7 @@ export default function AdminBooks() {
               </div>
 
               <div className="col-md-6">
-                <label className="form-label fw-semibold">
-                  Author *
-                </label>
+                <label className="form-label fw-semibold">Author *</label>
                 <input
                   className="form-control"
                   name="author"
@@ -398,9 +489,7 @@ export default function AdminBooks() {
               </div>
 
               <div className="col-md-4">
-                <label className="form-label fw-semibold">
-                  Price (Rs.) *
-                </label>
+                <label className="form-label fw-semibold">Price (Rs.) *</label>
                 <input
                   type="number"
                   min="0"
@@ -471,7 +560,7 @@ export default function AdminBooks() {
                 <input
                   type="number"
                   min="1000"
-                  max="9999"
+                  max="2200"
                   className="form-control"
                   name="publicationYear"
                   value={form.publicationYear}
@@ -490,9 +579,7 @@ export default function AdminBooks() {
               </div>
 
               <div className="col-md-8">
-                <label className="form-label fw-semibold">
-                  Description
-                </label>
+                <label className="form-label fw-semibold">Description</label>
                 <textarea
                   className="form-control"
                   rows="2"
@@ -508,13 +595,11 @@ export default function AdminBooks() {
             {/* Image Preview */}
             {form.image && (
               <div className="mt-3">
-
                 <small className="text-muted d-block mb-2">
                   Book Cover Preview
                 </small>
 
                 <div className="d-flex align-items-start gap-3">
-
                   <img
                     src={form.image}
                     alt="Book cover preview"
@@ -535,15 +620,22 @@ export default function AdminBooks() {
                   >
                     Remove Image
                   </button>
-
                 </div>
               </div>
             )}
 
             <div className="d-flex flex-wrap gap-2 mt-4">
 
-              <button type="submit" className="btn btn-primary px-4">
-                {editingId !== null ? "Update Book" : "Add Book"}
+              <button
+                type="submit"
+                className="btn btn-primary px-4"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId !== null
+                    ? "Update Book"
+                    : "Add Book"}
               </button>
 
               {editingId !== null && (
@@ -551,6 +643,7 @@ export default function AdminBooks() {
                   type="button"
                   className="btn btn-outline-secondary"
                   onClick={resetForm}
+                  disabled={saving}
                 >
                   Cancel Edit
                 </button>
@@ -615,7 +708,13 @@ export default function AdminBooks() {
 
               <tbody>
 
-                {filteredBooks.length === 0 ? (
+                {loadingBooks ? (
+                  <tr>
+                    <td colSpan="7" className="text-center py-4 text-muted">
+                      Loading books from database...
+                    </td>
+                  </tr>
+                ) : filteredBooks.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="text-center py-4 text-muted">
                       No books found.
@@ -625,6 +724,7 @@ export default function AdminBooks() {
                   filteredBooks.map((book) => {
                     const stock = Number(book.stock) || 0;
                     const stockInfo = getStockInfo(stock);
+                    const rowBusy = busyBookId === book.id;
 
                     return (
                       <tr key={book.id}>
@@ -662,9 +762,7 @@ export default function AdminBooks() {
                                 {book.author}
                               </small>
                               <div>
-                                <small className="text-muted">
-                                  {book.id}
-                                </small>
+                                <small className="text-muted">{book.id}</small>
                               </div>
                             </div>
 
@@ -701,7 +799,7 @@ export default function AdminBooks() {
                               className="btn btn-sm btn-outline-danger"
                               title="Reduce one copy"
                               onClick={() => handleStockChange(book, -1)}
-                              disabled={stock <= 0}
+                              disabled={stock <= 0 || rowBusy}
                             >
                               −
                             </button>
@@ -711,6 +809,7 @@ export default function AdminBooks() {
                               className="btn btn-sm btn-outline-success"
                               title="Add one copy"
                               onClick={() => handleStockChange(book, 1)}
+                              disabled={rowBusy}
                             >
                               +
                             </button>
@@ -725,6 +824,7 @@ export default function AdminBooks() {
                               type="button"
                               className="btn btn-sm btn-outline-primary"
                               onClick={() => handleEdit(book)}
+                              disabled={rowBusy}
                             >
                               Edit
                             </button>
@@ -733,8 +833,9 @@ export default function AdminBooks() {
                               type="button"
                               className="btn btn-sm btn-outline-danger"
                               onClick={() => handleDelete(book)}
+                              disabled={rowBusy}
                             >
-                              Delete
+                              {rowBusy ? "Please wait..." : "Delete"}
                             </button>
 
                           </div>

@@ -1,10 +1,11 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../components/customer/Navbar";
 import Footer from "../../components/customer/Footer";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
-import { getBookById } from "../../utils/booksStore";
+import { apiRequest } from "../../services/api";
 import { KEYS, writeString } from "../../utils/storage";
 import "../../styles/book-details.css";
 
@@ -14,14 +15,81 @@ export default function BookDetails() {
   const { isLoggedIn } = useAuth();
   const { addToCart, buyNow } = useCart();
 
-  const [book] = useState(() => getBookById(id));
+  const [book, setBook] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  // Fetch the latest book details from MySQL
+  useEffect(() => {
+    let active = true;
+
+    async function loadBook() {
+      try {
+        const result = await apiRequest(
+          `/books/${encodeURIComponent(id)}`
+        );
+
+        if (active) {
+          setBook(result.book || null);
+          setLoadError("");
+        }
+      } catch (error) {
+        if (active) {
+          setBook(null);
+          setLoadError(error.message || "Unable to load this book.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadBook();
+
+    // Refresh book details when the customer returns to this tab
+    const handleFocus = () => loadBook();
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [id]);
+
+  const stock = Number(book?.stock) || 0;
+  const maxQuantity = Math.min(Math.max(stock, 1), 10);
+
+  // Keep selected quantity within the latest available stock
+  useEffect(() => {
+    setQuantity((current) =>
+      Math.min(Math.max(current, 1), maxQuantity)
+    );
+  }, [maxQuantity]);
 
   const backLink = (
     <Link to="/books" className="back-link">
       <i className="bi bi-arrow-left"></i> Back to Books
     </Link>
   );
+
+  if (loading) {
+    return (
+      <div className="page-book-details">
+        <Navbar />
+        <section className="details-section">
+          <div className="container">
+            {backLink}
+            <div className="not-found" style={{ display: "block" }}>
+              <i className="bi bi-arrow-repeat"></i>
+              <h2>Loading Book...</h2>
+              <p>Please wait while we fetch the latest book details.</p>
+            </div>
+          </div>
+        </section>
+        <Footer variant="simple" />
+      </div>
+    );
+  }
 
   if (!book) {
     return (
@@ -33,8 +101,10 @@ export default function BookDetails() {
             <div className="not-found" style={{ display: "block" }}>
               <i className="bi bi-book"></i>
               <h2>Book Not Found</h2>
-              <p>The book you are looking for could not be found.</p>
-              <Link to="/books" className="btn btn-primary">Browse Books</Link>
+              <p>{loadError || "The book you are looking for could not be found."}</p>
+              <Link to="/books" className="btn btn-primary">
+                Browse Books
+              </Link>
             </div>
           </div>
         </section>
@@ -43,26 +113,39 @@ export default function BookDetails() {
     );
   }
 
-  const stock = Number(book.stock) || 0;
-  const maxQuantity = Math.min(Math.max(stock, 1), 10);
+  let stockClass = "stock-available";
+  let stockIcon = "bi-check-circle";
+  let stockText = stock + " available";
 
-  let stockClass = "stock-available", stockIcon = "bi-check-circle", stockText = stock + " available";
   if (stock <= 0) {
-    stockClass = "stock-soldout"; stockIcon = "bi-x-circle"; stockText = "Sold Out";
+    stockClass = "stock-soldout";
+    stockIcon = "bi-x-circle";
+    stockText = "Sold Out";
   } else if (stock <= 5) {
-    stockClass = "stock-low"; stockIcon = "bi-exclamation-circle"; stockText = stock + " left";
+    stockClass = "stock-low";
+    stockIcon = "bi-exclamation-circle";
+    stockText = stock + " left";
   }
 
   const disabled = stock <= 0 || !isLoggedIn;
-  const label = (soldOut, loginText, normal) => (stock <= 0 ? soldOut : !isLoggedIn ? loginText : normal);
+
+  const label = (soldOut, loginText, normal) =>
+    stock <= 0 ? soldOut : !isLoggedIn ? loginText : normal;
 
   function increase() {
-    if (quantity < maxQuantity) setQuantity(quantity + 1);
-    else alert(`You can purchase a maximum of ${maxQuantity} copy/copies.`);
+    if (quantity < maxQuantity) {
+      setQuantity(quantity + 1);
+    } else {
+      alert(`You can purchase a maximum of ${maxQuantity} copy/copies.`);
+    }
   }
+
   function decrease() {
-    if (quantity > 1) setQuantity(quantity - 1);
+    if (quantity > 1) {
+      setQuantity(quantity - 1);
+    }
   }
+
   function onQuantityInput(e) {
     const n = Number(e.target.value) || 1;
     setQuantity(Math.min(Math.max(n, 1), maxQuantity));
@@ -70,6 +153,7 @@ export default function BookDetails() {
 
   function requireLogin() {
     if (isLoggedIn) return true;
+
     writeString(KEYS.redirect, "/books/" + encodeURIComponent(book.id));
     alert("Please login to purchase this book.");
     navigate("/login");
@@ -78,14 +162,30 @@ export default function BookDetails() {
 
   function handleAddToCart() {
     if (!requireLogin()) return;
+
+    if (stock <= 0) {
+      return alert("This book is sold out.");
+    }
+
+    if (quantity > stock) {
+      return alert(`Only ${stock} copy/copies are available.`);
+    }
+
     const error = addToCart(book, quantity);
     alert(error || `"${book.name}" has been added to your cart.`);
   }
 
   function handleBuyNow() {
     if (!requireLogin()) return;
-    if (stock <= 0) return alert("This book is sold out.");
-    if (quantity > stock) return alert(`Only ${stock} copy/copies are available.`);
+
+    if (stock <= 0) {
+      return alert("This book is sold out.");
+    }
+
+    if (quantity > stock) {
+      return alert(`Only ${stock} copy/copies are available.`);
+    }
+
     buyNow(book, quantity);
     navigate("/checkout");
   }
@@ -114,34 +214,66 @@ export default function BookDetails() {
               </div>
 
               <div className="col-lg-7">
-                <span className="book-label">{book.genre || "Other"}</span>
+                <span className="book-label">
+                  {book.genre || "Other"}
+                </span>
+
                 <h1 className="book-title">{book.name}</h1>
 
                 <div className="author">
                   <i className="bi bi-person me-1"></i>
-                  Written by <strong>{book.author || "Unknown Author"}</strong>
+                  Written by{" "}
+                  <strong>{book.author || "Unknown Author"}</strong>
                 </div>
 
-                <div className="price">Rs. {Number(book.price || 0).toLocaleString()}</div>
+                <div className="price">
+                  Rs. {Number(book.price || 0).toLocaleString()}
+                </div>
 
                 <div className={"stock-status " + stockClass}>
                   <i className={"bi " + stockIcon}></i> {stockText}
                 </div>
 
                 <p className="description">
-                  {book.description || "No description available for this book."}
+                  {book.description ||
+                    "No description available for this book."}
                 </p>
 
                 <div className="book-info-grid">
-                  <div className="info-item"><small>Pages</small><strong>{book.pages || "Not specified"}</strong></div>
-                  <div className="info-item"><small>Language</small><strong>{book.language || "English"}</strong></div>
-                  <div className="info-item"><small>Publication Year</small><strong>{book.publicationYear || "Not specified"}</strong></div>
-                  <div className="info-item"><small>Genre</small><strong>{book.genre || "Other"}</strong></div>
+                  <div className="info-item">
+                    <small>Pages</small>
+                    <strong>{book.pages || "Not specified"}</strong>
+                  </div>
+
+                  <div className="info-item">
+                    <small>Language</small>
+                    <strong>{book.language || "English"}</strong>
+                  </div>
+
+                  <div className="info-item">
+                    <small>Publication Year</small>
+                    <strong>
+                      {book.publicationYear || "Not specified"}
+                    </strong>
+                  </div>
+
+                  <div className="info-item">
+                    <small>Genre</small>
+                    <strong>{book.genre || "Other"}</strong>
+                  </div>
                 </div>
 
                 <div className="quantity-label">Quantity</div>
+
                 <div className="quantity-box">
-                  <button type="button" onClick={decrease}>−</button>
+                  <button
+                    type="button"
+                    onClick={decrease}
+                    disabled={stock <= 0 || quantity <= 1}
+                  >
+                    −
+                  </button>
+
                   <input
                     type="number"
                     value={quantity}
@@ -150,25 +282,49 @@ export default function BookDetails() {
                     disabled={stock <= 0}
                     onChange={onQuantityInput}
                   />
-                  <button type="button" onClick={increase}>+</button>
+
+                  <button
+                    type="button"
+                    onClick={increase}
+                    disabled={stock <= 0 || quantity >= maxQuantity}
+                  >
+                    +
+                  </button>
                 </div>
 
                 <div className="action-buttons">
-                  <button className="add-cart-btn" onClick={handleAddToCart} disabled={disabled}>
+                  <button
+                    className="add-cart-btn"
+                    onClick={handleAddToCart}
+                    disabled={disabled}
+                  >
                     <i className="bi bi-cart-plus me-2"></i>
                     {label("Sold Out", "Login to Add", "Add to Cart")}
                   </button>
-                  <button className="buy-now-btn" onClick={handleBuyNow} disabled={disabled}>
+
+                  <button
+                    className="buy-now-btn"
+                    onClick={handleBuyNow}
+                    disabled={disabled}
+                  >
                     <i className="bi bi-lightning-charge me-2"></i>
                     {label("Sold Out", "Login to Buy", "Buy Now")}
                   </button>
                 </div>
 
                 {!isLoggedIn && stock > 0 && (
-                  <p className="mt-3 mb-0" style={{ color: "#625f70", fontSize: 13 }}>
+                  <p
+                    className="mt-3 mb-0"
+                    style={{ color: "#625f70", fontSize: 13 }}
+                  >
                     <i className="bi bi-info-circle me-1"></i>
                     Please{" "}
-                    <Link to="/login" style={{ color: "#6d3df5", fontWeight: 600 }}>login</Link>{" "}
+                    <Link
+                      to="/login"
+                      style={{ color: "#6d3df5", fontWeight: 600 }}
+                    >
+                      login
+                    </Link>{" "}
                     to purchase this book.
                   </p>
                 )}

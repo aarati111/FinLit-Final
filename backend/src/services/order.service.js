@@ -136,7 +136,11 @@ async function listOrdersForAdmin({ search = '', status = '', paymentStatus = ''
  * lock the cart's books -> validate stock -> create order + items + payment record
  * -> reduce stock -> write the first tracking entry -> empty the cart.
  */
-async function placeOrder(user, delivery) {
+async function placeOrder(
+  user,
+  delivery,
+  paymentMethod = 'Cash on Delivery'
+) {
   const publicId = await withTransaction(async (conn) => {
     const [cartRows] = await conn.query(
       'SELECT book_id, quantity FROM cart_items WHERE user_id = ? ORDER BY book_id FOR UPDATE',
@@ -216,8 +220,8 @@ async function placeOrder(user, delivery) {
       try {
         await conn.query(
           `INSERT INTO payments (reference, order_id, user_id, amount, method, status)
-           VALUES (?, ?, ?, ?, 'QR Payment', 'Pending')`,
-          [newPaymentReference(), orderRowId, user.id, total]
+ VALUES (?, ?, ?, ?, ?, 'Pending')`,
+[newPaymentReference(), orderRowId, user.id, total, paymentMethod]
         );
         paymentInserted = true;
       } catch (error) {
