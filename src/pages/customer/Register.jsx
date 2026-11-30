@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { KEYS, read, write } from "../../utils/storage";
+import { apiRequest } from "../../services/api";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -17,17 +17,19 @@ export default function Register() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value,
     });
+
     setError("");
     setSuccess("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const fullName = form.fullName.trim();
@@ -59,36 +61,34 @@ export default function Register() {
       return;
     }
 
-    const users = read(KEYS.users, []);
+    try {
+      setLoading(true);
+      setError("");
+      setSuccess("");
 
-    const alreadyRegistered = users.some(
-      (user) => user.email?.toLowerCase() === email
-    );
+      await apiRequest("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name: fullName,
+          email,
+          phone,
+          password: form.password,
+        }),
+      });
 
-    if (alreadyRegistered) {
-      setError("This email is already registered. Please log in.");
-      return;
+      setSuccess("Your account has been created successfully!");
+
+      setTimeout(() => {
+        navigate("/login", {
+          replace: true,
+          state: { registered: true },
+        });
+      }, 1200);
+    } catch (err) {
+      setError(err.message || "Registration failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    const newUser = {
-      id: Date.now(),
-      name: fullName,
-      fullName,
-      email,
-      username: email,
-      phone,
-      password: form.password,
-      role: "customer",
-      createdAt: new Date().toISOString(),
-    };
-
-    write(KEYS.users, [...users, newUser]);
-
-    setSuccess("Your account has been created successfully!");
-
-    setTimeout(() => {
-      navigate("/login");
-    }, 1200);
   };
 
   return (
@@ -112,14 +112,11 @@ export default function Register() {
           >
             <h2 className="fw-bold mb-3">Join FinLit</h2>
 
-            <h5 className="mb-3">
-              Learn. Read. Grow.
-            </h5>
+            <h5 className="mb-3">Learn. Read. Grow.</h5>
 
             <p className="mb-4">
-              Create your account and explore books that help you
-              improve your financial knowledge and make better
-              financial decisions.
+              Create your account and explore books that help you improve
+              your financial knowledge and make better financial decisions.
             </p>
 
             <div className="mt-3">
@@ -127,14 +124,17 @@ export default function Register() {
                 <span className="me-2">✓</span>
                 Explore educational books
               </div>
+
               <div className="mb-3">
                 <span className="me-2">✓</span>
                 Order books online
               </div>
+
               <div className="mb-3">
                 <span className="me-2">✓</span>
                 Track your orders
               </div>
+
               <div>
                 <span className="me-2">✓</span>
                 Access financial literacy resources
@@ -146,6 +146,7 @@ export default function Register() {
           <div className="col-md-7 p-4 p-md-5">
             <div className="mb-4">
               <h3 className="fw-bold">Create Your Account</h3>
+
               <p className="text-muted">
                 Enter your details to register as a customer.
               </p>
@@ -168,6 +169,7 @@ export default function Register() {
                 <label className="form-label fw-semibold">
                   Full Name
                 </label>
+
                 <input
                   type="text"
                   name="fullName"
@@ -175,6 +177,7 @@ export default function Register() {
                   placeholder="Enter your full name"
                   value={form.fullName}
                   onChange={handleChange}
+                  autoComplete="name"
                   required
                 />
               </div>
@@ -183,6 +186,7 @@ export default function Register() {
                 <label className="form-label fw-semibold">
                   Email Address
                 </label>
+
                 <input
                   type="email"
                   name="email"
@@ -190,6 +194,7 @@ export default function Register() {
                   placeholder="example@gmail.com"
                   value={form.email}
                   onChange={handleChange}
+                  autoComplete="email"
                   required
                 />
               </div>
@@ -198,6 +203,7 @@ export default function Register() {
                 <label className="form-label fw-semibold">
                   Phone Number
                 </label>
+
                 <input
                   type="tel"
                   name="phone"
@@ -206,6 +212,7 @@ export default function Register() {
                   value={form.phone}
                   onChange={handleChange}
                   maxLength="10"
+                  autoComplete="tel"
                   required
                 />
               </div>
@@ -214,6 +221,7 @@ export default function Register() {
                 <label className="form-label fw-semibold">
                   Password
                 </label>
+
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
@@ -221,6 +229,7 @@ export default function Register() {
                   placeholder="Create a password"
                   value={form.password}
                   onChange={handleChange}
+                  autoComplete="new-password"
                   required
                 />
               </div>
@@ -229,6 +238,7 @@ export default function Register() {
                 <label className="form-label fw-semibold">
                   Confirm Password
                 </label>
+
                 <input
                   type={showPassword ? "text" : "password"}
                   name="confirmPassword"
@@ -236,6 +246,7 @@ export default function Register() {
                   placeholder="Re-enter your password"
                   value={form.confirmPassword}
                   onChange={handleChange}
+                  autoComplete="new-password"
                   required
                 />
               </div>
@@ -248,7 +259,11 @@ export default function Register() {
                   checked={showPassword}
                   onChange={(e) => setShowPassword(e.target.checked)}
                 />
-                <label className="form-check-label" htmlFor="showPassword">
+
+                <label
+                  className="form-check-label"
+                  htmlFor="showPassword"
+                >
                   Show password
                 </label>
               </div>
@@ -260,8 +275,9 @@ export default function Register() {
                   background: "#7541bd",
                   borderRadius: "8px",
                 }}
+                disabled={loading}
               >
-                Create Account
+                {loading ? "Creating account..." : "Create Account"}
               </button>
             </form>
 
@@ -269,6 +285,7 @@ export default function Register() {
               <span className="text-muted">
                 Already have an account?{" "}
               </span>
+
               <Link
                 to="/login"
                 className="fw-semibold text-decoration-none"

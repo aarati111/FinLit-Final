@@ -1,78 +1,347 @@
-import { createContext, useContext, useState } from "react";
-import { KEYS, read, write } from "../utils/storage";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+import { apiRequest } from "../services/api";
+import { useAuth } from "./AuthContext";
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const [cart, setCartState] = useState(() => read(KEYS.cart, []));
+  const { user, token } = useAuth();
 
-  function setCart(next) {
-    setCartState(next);
-    write(KEYS.cart, next);
-  }
-
-  const cartCount = cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-
-  const toItem = (book, quantity) => ({
-    id: book.id,
-    name: book.name,
-    author: book.author || "",
-    genre: book.genre || "",
-    price: Number(book.price) || 0,
-    quantity,
-    image: book.image || "",
+  const [cart, setCartState] = useState([]);
+  const [cartSummary, setCartSummary] = useState({
+    itemCount: 0,
+    subtotal: 0,
+    deliveryCharge: 0,
+    total: 0,
+    adjusted: false,
+    freeDeliveryThreshold: 1000,
   });
 
-  // Returns an error message string, or null when the book was added.
-  function addToCart(book, quantity = 1) {
-  const stock = Number(book.stock) || 0;
+  const [cartLoading, setCartLoading] = useState(false);
+  const [cartError, setCartError] = useState("");
 
-  if (stock <= 0) {
-    return "This book is sold out.";
-  }
+  const updateCartFromResponse = useCallback((data) => {
+    const updatedCart = data?.cart || data;
 
-  quantity = Number(quantity);
+    setCartState(
+      Array.isArray(updatedCart?.items) ? updatedCart.items : []
+    );
 
-  if (!Number.isInteger(quantity) || quantity < 1) {
-    return "Please select a valid quantity.";
-  }
+    setCartSummary({
+      itemCount: Number(updatedCart?.itemCount) || 0,
+      subtotal: Number(updatedCart?.subtotal) || 0,
+      deliveryCharge: Number(updatedCart?.deliveryCharge) || 0,
+      total: Number(updatedCart?.total) || 0,
+      adjusted: Boolean(updatedCart?.adjusted),
+      freeDeliveryThreshold:
+        Number(updatedCart?.freeDeliveryThreshold) || 1000,
+    });
+  }, []);
 
-  const existing = cart.find(
-    (item) => String(item.id) === String(book.id)
+  // Load the current customer's cart from the backend
+  const refreshCart = useCallback(async () => {
+    if (!sessionStorage.getItem("finlitAccessToken")) {
+      setCartState([]);
+      setCartSummary({
+        itemCount: 0,
+        subtotal: 0,
+        deliveryCharge: 0,
+        total: 0,
+        adjusted: false,
+        freeDeliveryThreshold: 1000,
+      });
+      return null;
+    }
+
+    setCartLoading(true);
+    setCartError("");
+
+    try {
+      const result = await apiRequest("/cart");
+
+      updateCartFromResponse(result);
+
+      return result.cart;
+    } catch (error) {
+      setCartError(error.message);
+      throw error;
+    } finally {
+      setCartLoading(false);
+    }
+  }, [updateCartFromResponse]);
+
+  // Load cart when the user logs in or changes
+  useEffect(() => {
+    let active = true;
+
+    if (!user || !token) {
+      setCartState([]);
+      setCartSummary({
+        itemCount: 0,
+        subtotal: 0,
+        deliveryCharge: 0,
+        total: 0,
+        adjusted: false,
+        freeDeliveryThreshold: 1000,
+      });
+      setCartError("");
+      return;
+    }
+
+    async function loadCart() {
+      setCartLoading(true);
+      setCartError("");
+
+      try {
+        const result = await apiRequest("/cart");
+
+        if (active) {
+          updateCartFromResponse(result);
+        }
+      } catch (error) {
+        if (active) {
+          setCartError(error.message);
+        }
+      } finally {
+        if (active) {
+          setCartLoading(false);
+        }
+      }
+    }
+
+    loadCart();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, token, updateCartFromResponse]);
+
+  const cartCount = cart.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
   );
 
-  const currentQuantity = existing
-    ? Number(existing.quantity) || 0
-    : 0;
+  // Add a book to the customer's server-side cart
+  async function addToCart(book, quantity = 1) {
+    if (!user || !token) {
+      return "Please log in before adding books to your cart.";
+    }
 
-  const newQuantity = currentQuantity + quantity;
-  const maxQuantity = Math.min(stock, 10);
+    const stock = Number(book.stock) || 0;
 
-  if (newQuantity > maxQuantity) {
-    return `You can add a maximum of ${maxQuantity} copy/copies of this book.`;
+    if (stock <= 0) {
+      return "This book is sold out.";
+    }
+
+    quantity = Number(quantity);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      return "Please select a valid quantity.";
+    }
+
+    try {
+      const result = await apiRequest("/cart/items", {
+        method: "POST",
+        body: JSON.stringify({
+          bookId: book.id,
+          quantity,
+        }),
+      });
+
+      updateCartFromResponse(result);
+
+      return null;
+    } catch (error) {
+      return error.message;
+    }
   }
 
-  if (existing) {
-    setCart(
-      cart.map((item) =>
-        String(item.id) === String(book.id)
-          ? { ...item, quantity: newQuantity }
-          : item
-      )
-    );
-  } else {
-    setCart([...cart, toItem(book, quantity)]);
+  // Buy Now: replace the current cart with the selected book
+  async function buyNow(book, quantity = 1) {
+    if (!user || !token) {
+      return "Please log in before continuing.";
+    }
+
+    try {
+      const result = await apiRequest("/cart/buy-now", {
+        method: "POST",
+        body: JSON.stringify({
+          bookId: book.id,
+          quantity: Number(quantity),
+        }),
+      });
+
+      updateCartFromResponse(result);
+
+      return null;
+    } catch (error) {
+      return error.message;
+    }
   }
 
-  return null;
-}
-  // "Buy Now" replaces the whole cart with this one book.
-  function buyNow(book, quantity) {
-    setCart([toItem(book, quantity)]);
+  // Change the quantity of an existing cart item
+  async function updateQuantity(bookId, quantity) {
+    try {
+      const result = await apiRequest(
+        `/cart/items/${encodeURIComponent(bookId)}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            quantity: Number(quantity),
+          }),
+        }
+      );
+
+      updateCartFromResponse(result);
+
+      return result.notice || null;
+    } catch (error) {
+      return error.message;
+    }
+  }
+
+  // Remove one book from the cart
+  async function removeFromCart(bookId) {
+    try {
+      const result = await apiRequest(
+        `/cart/items/${encodeURIComponent(bookId)}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      updateCartFromResponse(result);
+
+      return null;
+    } catch (error) {
+      return error.message;
+    }
+  }
+
+  // Remove every item from the cart
+  async function clearCart() {
+    try {
+      const result = await apiRequest("/cart", {
+        method: "DELETE",
+      });
+
+      updateCartFromResponse(result);
+
+      return null;
+    } catch (error) {
+      return error.message;
+    }
+  }
+
+  // Validate stock and quantities before checkout
+  async function validateCart() {
+    try {
+      const result = await apiRequest("/cart/validate");
+
+      if (result.cart) {
+        updateCartFromResponse(result);
+      }
+
+      return result;
+    } catch (error) {
+      return {
+        valid: false,
+        message: error.message,
+        issues: error.issues || [],
+      };
+    }
+  }
+
+  // Compatibility method for pages that use setCart(nextArray).
+  // It synchronizes the requested changes with the backend.
+  async function setCart(nextValue) {
+    const nextCart =
+      typeof nextValue === "function"
+        ? nextValue(cart)
+        : nextValue;
+
+    if (!Array.isArray(nextCart)) {
+      return "Invalid cart data.";
+    }
+
+    const previousCart = cart;
+
+    try {
+      for (const oldItem of previousCart) {
+        const newItem = nextCart.find(
+          (item) => String(item.id) === String(oldItem.id)
+        );
+
+        if (!newItem) {
+          await apiRequest(
+            `/cart/items/${encodeURIComponent(oldItem.id)}`,
+            { method: "DELETE" }
+          );
+        } else if (
+          Number(newItem.quantity) !== Number(oldItem.quantity)
+        ) {
+          await apiRequest(
+            `/cart/items/${encodeURIComponent(oldItem.id)}`,
+            {
+              method: "PUT",
+              body: JSON.stringify({
+                quantity: Number(newItem.quantity),
+              }),
+            }
+          );
+        }
+      }
+
+      for (const newItem of nextCart) {
+        const alreadyExists = previousCart.some(
+          (item) => String(item.id) === String(newItem.id)
+        );
+
+        if (!alreadyExists) {
+          await apiRequest("/cart/items", {
+            method: "POST",
+            body: JSON.stringify({
+              bookId: newItem.id,
+              quantity: Number(newItem.quantity),
+            }),
+          });
+        }
+      }
+
+      await refreshCart();
+
+      return null;
+    } catch (error) {
+      await refreshCart().catch(() => {});
+      return error.message;
+    }
   }
 
   return (
-    <CartContext.Provider value={{ cart, setCart, cartCount, addToCart, buyNow }}>
+    <CartContext.Provider
+      value={{
+        cart,
+        setCart,
+        cartCount,
+        cartSummary,
+        cartLoading,
+        cartError,
+        addToCart,
+        buyNow,
+        updateQuantity,
+        removeFromCart,
+        clearCart,
+        refreshCart,
+        validateCart,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
