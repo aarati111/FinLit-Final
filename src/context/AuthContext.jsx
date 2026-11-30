@@ -1,133 +1,140 @@
-
-import { createContext, useContext, useState } from "react";
-import { KEYS, read } from "../utils/storage";
+import {
+  createContext,
+  useContext,
+  useState,
+} from "react";
+import { apiRequest } from "../services/api";
 
 const AuthContext = createContext(null);
 
-// Authentication is stored separately in each browser tab.
-// sessionStorage survives refreshes but is isolated between tabs.
+const TOKEN_KEY = "finlitAccessToken";
+const USER_KEY = "finlitSessionUser";
 
-const readSession = (key) => sessionStorage.getItem(key);
+function readSessionUser() {
+  try {
+    const savedUser = sessionStorage.getItem(USER_KEY);
+    return savedUser ? JSON.parse(savedUser) : null;
+  } catch {
+    return null;
+  }
+}
 
-const writeSession = (key, value) => {
-  sessionStorage.setItem(key, value);
-};
+function saveSession(token, user) {
+  sessionStorage.setItem(TOKEN_KEY, token);
+  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+}
 
-const removeSession = (key) => {
-  sessionStorage.removeItem(key);
-};
-
-// Check admin session
-const readIsAdmin = () =>
-  readSession(KEYS.loggedIn) === "true" &&
-  readSession(KEYS.userRole) === "admin" &&
-  readSession(KEYS.adminLoggedIn) === "true";
-
-// Read current tab's logged-in user
-const readUser = () =>
-  readSession(KEYS.loggedIn) === "true"
-    ? {
-        name: readSession(KEYS.userName) || "User",
-        email: readSession(KEYS.userEmail) || "",
-      }
-    : null;
+function clearSession() {
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(readUser);
-  const [isAdmin, setIsAdmin] = useState(readIsAdmin);
+  const [user, setUser] = useState(readSessionUser);
+
+  const isLoggedIn = !!user;
+  const isAdmin = user?.role === "admin";
 
   // Customer login
-  function login(email) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const users = read(KEYS.users, []);
-
-    const customer = users.find(
-      (item) =>
-        item.email?.toLowerCase() === normalizedEmail &&
-        item.role === "customer"
-    );
-
-    if (!customer) {
-      return false;
-    }
-
-    // Clear any previous admin session in this tab
-    removeSession(KEYS.userRole);
-    removeSession(KEYS.adminLoggedIn);
-
-    const name = customer.fullName || customer.name || "Customer";
-
-    writeSession(KEYS.loggedIn, "true");
-    writeSession(KEYS.userEmail, normalizedEmail);
-    writeSession(KEYS.userName, name);
-
-    if (customer.phone) {
-      writeSession(KEYS.userPhone, customer.phone);
-    } else {
-      removeSession(KEYS.userPhone);
-    }
-
-    setUser({
-      name,
-      email: normalizedEmail,
+  async function login(email, password) {
+    const result = await apiRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password,
+      }),
     });
 
-    setIsAdmin(false);
+    if (!result.token || !result.user) {
+      throw new Error("The server returned an invalid login response.");
+    }
+
+    saveSession(result.token, result.user);
+    setUser(result.user);
 
     return true;
   }
 
   // Admin login
-  function adminLogin({ name, email }) {
-    writeSession(KEYS.loggedIn, "true");
-    writeSession(KEYS.userRole, "admin");
-    writeSession(KEYS.adminLoggedIn, "true");
-    writeSession(KEYS.userName, name);
-    writeSession(KEYS.userEmail, email);
+  async function adminLogin({ email, password }) {
+    const result = await apiRequest("/auth/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password,
+      }),
+    });
 
-    setUser({ name, email });
-    setIsAdmin(true);
+    if (!result.token || !result.user) {
+      throw new Error("The server returned an invalid admin login response.");
+    }
+
+    saveSession(result.token, result.user);
+    setUser(result.user);
+
+    return true;
+  }
+
+  // Validate the current session with the backend
+  async function refreshUser() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+
+    if (!token) {
+      setUser(null);
+      return null;
+    }
+
+    try {
+      const result = await apiRequest("/auth/me");
+
+      if (!result.user) {
+        throw new Error("Invalid session.");
+      }
+
+      sessionStorage.setItem(USER_KEY, JSON.stringify(result.user));
+      setUser(result.user);
+
+      return result.user;
+    } catch (error) {
+      clearSession();
+      setUser(null);
+      throw error;
+    }
   }
 
   // Customer logout
-  function logout() {
-    [
-      KEYS.loggedIn,
-      KEYS.userName,
-      KEYS.userEmail,
-      KEYS.userPhone,
-      KEYS.userRole,
-      KEYS.adminLoggedIn,
-    ].forEach(removeSession);
-
-    setUser(null);
-    setIsAdmin(false);
+  async function logout() {
+    try {
+      if (sessionStorage.getItem(TOKEN_KEY)) {
+        await apiRequest("/auth/logout", {
+          method: "POST",
+        });
+      }
+    } catch (error) {
+      console.error("Logout request failed:", error.message);
+    } finally {
+      clearSession();
+      setUser(null);
+    }
   }
 
   // Admin logout
-  function adminLogout() {
-    [
-      KEYS.loggedIn,
-      KEYS.userRole,
-      KEYS.adminLoggedIn,
-      KEYS.userName,
-      KEYS.userEmail,
-    ].forEach(removeSession);
-
-    setUser(null);
-    setIsAdmin(false);
+  async function adminLogout() {
+    await logout();
   }
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isLoggedIn: !!user,
+        isLoggedIn,
         isAdmin,
+        token: sessionStorage.getItem(TOKEN_KEY),
         login,
-        logout,
         adminLogin,
+        logout,
         adminLogout,
+        refreshUser,
       }}
     >
       {children}
