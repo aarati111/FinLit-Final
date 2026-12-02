@@ -145,8 +145,17 @@ const createGrievance = z.object({
   category: z.enum(GRIEVANCE_CATEGORIES, {
     error: `Category must be one of: ${GRIEVANCE_CATEGORIES.join(', ')}.`,
   }),
-  subject: z.string({ error: 'Subject is required.' }).trim().max(150, 'Subject is too long.'),
-  message: z.string({ error: 'Message is required.' }).trim().max(3000, 'Message is too long.'),
+  subject: z
+  .string({ error: 'Subject is required.' })
+  .trim()
+  .min(3, 'Subject must be at least 3 characters.')
+  .max(150, 'Subject is too long.'),
+
+message: z
+  .string({ error: 'Message is required.' })
+  .trim()
+  .min(10, 'Message must be at least 10 characters.')
+  .max(3000, 'Message is too long.'),
   orderId: z
     .string()
     .trim()
